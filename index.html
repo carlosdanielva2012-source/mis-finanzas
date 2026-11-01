@@ -1396,7 +1396,7 @@ function applyCon() {
             db.transaction("trans", "readonly").objectStore("trans").get(id).onsuccess = (e) => {
                 const item = e.target.result;
                 if (!item) return;
-                waSeleccionados.push({ id: id, desc: item.desc, cat: item.cat, saldoEditado: saldo.toFixed(2), acc: item.acc });
+                waSeleccionados.push({ id: id, desc: item.desc, cat: item.cat, saldoEditado: saldo.toFixed(2), acc: item.acc, date: item.date });
                 waRender();
             };
         }
@@ -1436,7 +1436,7 @@ function applyCon() {
             const d = s.desc.toLowerCase();
             for (let k in waEmojiMap) if (d.includes(k)) { emoji = waEmojiMap[k]; break; }
             const cuenta = s.acc === 'personal' ? "(P)" : "(C)";
-            msg += `${emoji} *${s.desc.trim()}* ${cuenta}: $${s.saldoEditado}\n`;
+            msg += `${emoji} *${s.desc.trim()}* ${cuenta}: $${s.saldoEditado} (📅 ${s.date})\n`;
         });
         const total = waSeleccionados.reduce((acc, s) => acc + parseFloat(s.saldoEditado), 0);
         msg += `\n━━━━━━━━━━━━━━━━━━\n💰 *TOTAL: $${total.toFixed(2)}*`;
