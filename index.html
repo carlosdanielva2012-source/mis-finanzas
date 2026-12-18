@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Finanzas Daniel Pro - v3.6</title>
+    <title>Finanzas Daniel Pro - v3.8</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -15,10 +15,11 @@
             --text-dark: #1e293b; 
             --danger: #ef4444; 
             --success: #10b981;
+            --cusca: #7c3aed;
         }
 
-        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding-bottom: 90px; display: flex; justify-content: center; }
-        .app-container { width: 100%; max-width: 450px; padding: 15px; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); margin: 0; padding-bottom: 90px; display: flex; justify-content: center; color: var(--text-dark); }
+        .app-container { width: 100%; max-width: 450px; padding: 15px; box-sizing: border-box; transition: max-width 0.25s ease; }
         .tab-content { display: none; width: 100%; }
         .tab-content.active { display: block; }
 
@@ -30,22 +31,22 @@
 
         .info-panel { background: #fef9c3; border: 1px solid #fde047; padding: 15px; border-radius: 15px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; text-align: center; font-size: 0.75rem; color: #854d0e; }
         
-        .acc-selector { display: flex; background: #E2E8F0; padding: 5px; border-radius: 12px; margin-bottom: 10px; }
-        .acc-btn { flex: 1; padding: 12px; border: none; background: transparent; color: #64748b; font-weight: 600; cursor: pointer; border-radius: 10px; }
-        .acc-btn.active { background: white; color: var(--text-dark); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-
-        .sub-selector { display: flex; gap: 5px; margin-bottom: 20px; }
-        .sub-btn { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; background: white; font-size: 0.8rem; cursor: pointer; color: #64748b; }
-        .sub-btn.active { background: var(--text-dark); color: white; border-color: var(--text-dark); }
+        /* --- Selector directo de 3 cuentas + engranaje --- */
+        .acc-selector { display: flex; align-items: center; gap: 5px; background: #E2E8F0; padding: 5px; border-radius: 14px; margin-bottom: 18px; }
+        .acc-btn { flex: 1; padding: 11px 6px; border: none; background: transparent; color: #64748b; font-weight: 700; font-size: 0.85rem; cursor: pointer; border-radius: 10px; transition: all 0.18s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .acc-btn.active { background: white; color: var(--text-dark); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .acc-gear-btn { width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px; border: none; background: white; cursor: pointer; font-size: 1.05rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.08); transition: transform 0.15s; }
+        .acc-gear-btn:active { transform: scale(0.94); }
 
         .form-card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
         .form-group { margin-bottom: 15px; }
         .form-label { display: block; margin-bottom: 5px; font-size: 0.85rem; font-weight: 600; color: #64748b; }
 
-        .input-ctrl { width: 100%; padding: 14px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 1rem; box-sizing: border-box; outline: none; }
+        .input-ctrl { width: 100%; padding: 14px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 1rem; box-sizing: border-box; outline: none; background: white; }
+        .input-ctrl:focus { border-color: var(--primary-p); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
         .btn-save { width: 100%; padding: 18px; border-radius: 12px; border: none; background: var(--primary-p); color: white; font-size: 1.1rem; font-weight: bold; cursor: pointer; }
 
-        .reg-item { background: white; padding: 15px; margin-bottom: 10px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border-left: 6px solid; cursor: pointer; position: relative; }
+        .reg-item { background: white; padding: 15px; margin-bottom: 10px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border-left: 6px solid; cursor: pointer; position: relative; box-shadow: 0 2px 5px rgba(15,23,42,0.04); }
         .reg-info b { display: block; font-size: 0.9rem; text-transform: uppercase; color: var(--text-dark); }
         .edit-btn { background: none; border: none; cursor: pointer; font-size: 1.2rem; padding: 5px; margin-left: 10px; }
 
@@ -53,20 +54,115 @@
         .vence-ok { background: #dcfce7; color: #166534; }
         .vence-danger { background: #fee2e2; color: #991b1b; }
 
-        .tab-bar { position: fixed; bottom: 0; width: 100%; max-width: 450px; background: white; display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid #e2e8f0; border-radius: 20px 20px 0 0; }
-        .tab-item { border: none; background: none; color: #64748b; font-size: 0.75rem; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+        .tab-bar { position: fixed; bottom: 0; width: 100%; max-width: 450px; background: white; display: flex; justify-content: space-around; padding: 10px 0; border-top: 1px solid #e2e8f0; border-radius: 20px 20px 0 0; z-index: 1500; box-shadow: 0 -4px 12px rgba(0,0,0,0.05); }
+        .tab-item { border: none; background: none; color: #64748b; font-size: 0.72rem; display: flex; flex-direction: column; align-items: center; cursor: pointer; gap: 2px; padding: 2px 8px; }
         .tab-item.active { color: var(--primary-p); font-weight: bold; }
 
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; z-index: 2000; visibility: hidden; opacity: 0; transition: 0.2s; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.55); backdrop-filter: blur(3px); display: flex; justify-content: center; align-items: center; z-index: 2000; visibility: hidden; opacity: 0; transition: 0.2s; }
         .modal-overlay.show { visibility: visible; opacity: 1; }
-        .modal-body { background: white; width: 90%; max-width: 400px; border-radius: 20px; padding: 20px; max-height: 80vh; overflow-y: auto; }
-        .hidden { display: none; }
+        .modal-body { background: white; width: 92%; max-width: 400px; border-radius: 20px; padding: 20px; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .hidden { display: none !important; }
         
         .status-pill { font-size: 0.7rem; padding: 2px 6px; border-radius: 6px; margin-left: 5px; font-weight: bold; }
         .status-paid { background: #dcfce7; color: #166534; }
         .status-pending { background: #fee2e2; color: #991b1b; }
 
-        @media screen and (min-width: 600px) { .app-container, .tab-bar { max-width: 800px; } }
+        /* --- Header de Historial + Botón PDF --- */
+        .reg-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
+        .reg-header-row h2 { color: var(--primary-p); margin: 0; font-size: 1.45rem; }
+        .btn-pdf-top { padding: 9px 14px; border-radius: 12px; border: none; background: #1e293b; color: white; font-weight: 700; cursor: pointer; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 3px 8px rgba(30,41,59,0.2); transition: transform 0.15s, background 0.15s; white-space: nowrap; }
+        .btn-pdf-top:hover { background: #0f172a; }
+        .btn-pdf-top:active { transform: scale(0.97); }
+
+        /* --- Selector Consolidado de Cuentas en Registros --- */
+        .reg-acc-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; background: #f1f5f9; padding: 5px; border-radius: 12px; }
+        .reg-acc-pill { border: none; background: transparent; padding: 8px 4px; border-radius: 9px; font-size: 0.74rem; font-weight: 700; color: #64748b; cursor: pointer; transition: all 0.18s; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .reg-acc-pill.active { background: white; color: var(--primary-p); box-shadow: 0 2px 6px rgba(15,23,42,0.08); }
+
+        .acc-badge { font-size: 0.62rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.3px; display: inline-block; margin-right: 4px; vertical-align: middle; }
+        .acc-badge.personal { background: #dbeafe; color: #1d4ed8; }
+        .acc-badge.agricola { background: #fef9c3; color: #854d0e; }
+        .acc-badge.cuscatlan { background: #ede9fe; color: #6d28d9; }
+
+        /* --- Buscador Activo --- */
+        .search-box { position: relative; margin-bottom: 10px; }
+        .search-box .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 0.95rem; pointer-events: none; opacity: 0.65; }
+        .search-input { width: 100%; padding: 11px 36px 11px 36px; border: 1.5px solid #e2e8f0; border-radius: 12px; font-size: 0.92rem; box-sizing: border-box; outline: none; background: #f8fafc; transition: all 0.18s; }
+        .search-input:focus { border-color: var(--primary-p); background: white; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+        .search-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: #e2e8f0; border: none; width: 22px; height: 22px; border-radius: 50%; font-size: 0.7rem; color: #475569; cursor: pointer; display: none; align-items: center; justify-content: center; font-weight: bold; }
+        .search-clear.visible { display: flex; }
+
+        /* --- Botón Moderno de Rango de Fechas --- */
+        .date-range-trigger { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--text-dark); box-sizing: border-box; transition: all 0.18s; }
+        .date-range-trigger:hover { border-color: var(--primary-p); }
+        .date-range-trigger.has-range { border-color: var(--primary-p); background: #eff6ff; color: #1d4ed8; }
+        .dr-clear-mini { background: rgba(37,99,235,0.15); color: #1d4ed8; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 0.72rem; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+
+        /* --- Calendario Moderno Modal --- */
+        .cal-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+        .cal-preset-btn { border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; padding: 6px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+        .cal-preset-btn:hover, .cal-preset-btn.active { background: var(--primary-p); color: white; border-color: var(--primary-p); }
+        .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .cal-nav-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid #e2e8f0; background: white; cursor: pointer; font-size: 1rem; font-weight: bold; color: var(--text-dark); display: flex; align-items: center; justify-content: center; }
+        .cal-nav-btn:hover { background: #f1f5f9; }
+        .cal-month-title { font-weight: 800; font-size: 1rem; text-transform: capitalize; color: var(--text-dark); }
+        .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 0.7rem; font-weight: 700; color: #94a3b8; margin-bottom: 6px; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+        .cal-day { height: 38px; border: none; background: transparent; border-radius: 10px; font-size: 0.85rem; font-weight: 600; color: var(--text-dark); cursor: pointer; transition: all 0.12s; position: relative; }
+        .cal-day:hover:not(.empty) { background: #f1f5f9; }
+        .cal-day.empty { cursor: default; }
+        .cal-day.today { box-shadow: inset 0 0 0 1.5px var(--primary-p); }
+        .cal-day.in-range { background: #dbeafe; color: #1e40af; border-radius: 4px; }
+        .cal-day.range-start { background: var(--primary-p); color: white; border-radius: 10px 4px 4px 10px; }
+        .cal-day.range-end { background: var(--primary-p); color: white; border-radius: 4px 10px 10px 4px; }
+        .cal-day.range-single { background: var(--primary-p); color: white; border-radius: 10px; }
+        .cal-summary { margin-top: 14px; padding: 10px 12px; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; }
+
+        .reg-summary-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; color: #64748b; margin-bottom: 10px; padding: 0 4px; }
+
+        /* --- Módulo Anidado / Cruce 3 Columnas --- */
+        .nest-controls { background: white; padding: 14px; border-radius: 16px; margin-bottom: 14px; box-shadow: 0 4px 8px rgba(15,23,42,0.05); }
+        .nest-filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+        .nest-filter-btn { flex: 1; min-width: 90px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #e2e8f0; background: #f8fafc; font-size: 0.78rem; font-weight: 700; color: #475569; cursor: pointer; transition: all 0.15s; }
+        .nest-filter-btn.active { background: var(--primary-p); color: white; border-color: var(--primary-p); }
+        .nest-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.72rem; color: #64748b; align-items: center; margin-top: 10px; }
+        .nest-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+        .nest-dot { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+
+        .nest-focus-banner { background: #eff6ff; border: 1.5px solid #93c5fd; color: #1e3a8a; padding: 10px 14px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.8rem; }
+        .nest-board-scroll { width: 100%; overflow-x: auto; padding-bottom: 12px; -webkit-overflow-scrolling: touch; }
+        .nest-board-inner { position: relative; min-width: 760px; padding: 4px; box-sizing: border-box; }
+        .nest-svg-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+        .nest-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; position: relative; z-index: 3; }
+
+        .nest-col { background: rgba(255,255,255,0.65); border-radius: 16px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow: hidden; }
+        .nest-col-head { padding: 12px 14px; color: white; display: flex; justify-content: space-between; align-items: center; }
+        .nest-col-head.col-personal { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+        .nest-col-head.col-agricola { background: linear-gradient(135deg, #eab308, #ca8a04); color: #1e293b; }
+        .nest-col-head.col-cuscatlan { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+        .nest-col-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; min-height: 220px; }
+
+        .nest-card { background: white; border-radius: 12px; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-left: 5px solid #94a3b8; cursor: pointer; transition: transform 0.15s, opacity 0.2s, box-shadow 0.2s, border-color 0.2s; position: relative; box-shadow: 0 2px 5px rgba(15,23,42,0.04); }
+        .nest-card:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(15,23,42,0.08); }
+        .nest-card.is-dimmed { opacity: 0.2; }
+        .nest-card.is-focused { border-color: var(--primary-p); box-shadow: 0 0 0 3px rgba(37,99,235,0.22); }
+        .nest-card.is-linked { border-color: #10b981; box-shadow: 0 0 0 2px rgba(16,185,129,0.2); }
+        .nest-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .nest-card-title { font-weight: 700; font-size: 0.82rem; color: var(--text-dark); line-height: 1.25; }
+        .nest-card-meta { font-size: 0.68rem; color: #64748b; margin-top: 2px; }
+        .nest-card-amt { font-weight: 800; font-size: 0.88rem; white-space: nowrap; }
+        .nest-children { margin-top: 8px; padding-top: 7px; border-top: 1px dashed #e2e8f0; display: flex; flex-direction: column; gap: 4px; }
+        .nest-child-row { font-size: 0.7rem; background: #f8fafc; border-radius: 7px; padding: 4px 7px; display: flex; justify-content: space-between; align-items: center; gap: 6px; border-left: 3px solid #10b981; }
+        .nest-child-row.partial { border-left-color: #f59e0b; background: #fffbeb; }
+        .nest-parent-tag { margin-top: 6px; font-size: 0.68rem; background: #ecfdf5; color: #065f46; padding: 4px 7px; border-radius: 7px; font-weight: 600; }
+        .nest-info-btn { border: none; background: #f1f5f9; color: #475569; border-radius: 6px; padding: 2px 6px; font-size: 0.68rem; cursor: pointer; margin-left: 4px; }
+
+        @media screen and (min-width: 600px) {
+            .app-container, .tab-bar { max-width: 800px; }
+        }
+        @media screen and (min-width: 900px) {
+            .app-container.wide-mode { max-width: 1180px; }
+        }
 
         /* --- Módulo WhatsApp --- */
         .wa-card { background: white; padding: 15px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 15px; }
@@ -92,7 +188,8 @@
 </head>
 <body>
 
-<div class="app-container">
+<div class="app-container" id="appContainer">
+    <!-- ==================== INICIO ==================== -->
     <div id="tab-inicio" class="tab-content active">
         <div class="main-card" id="mainCard">
             <span id="labelAcc">Cuenta Personal</span>
@@ -107,15 +204,12 @@
             <div>💳 Límite<br><b id="valLimit">$400.00</b></div>
         </div>
 
+        <!-- 3 botones directos: Personal, Agrícola, Cuscatlán + Rueda dentada -->
         <div class="acc-selector">
-            <button onclick="changeAcc('personal')" id="btnP" class="acc-btn active">Personal</button>
-            <button onclick="changeAcc('corriente')" id="btnC" class="acc-btn">Corriente</button>
-        </div>
-
-        <div id="subAccContainer" class="sub-selector hidden">
-            <button onclick="changeSub('agricola')" id="btnSubAgri" class="sub-btn active">Agrícola</button>
-            <button onclick="changeSub('cuscatlan')" id="btnSubCusca" class="sub-btn">Cuscatlán</button>
-            <button onclick="openSettings()" style="padding:8px 12px; border-radius:8px; border:1px solid #cbd5e1; background:white; cursor:pointer; font-size:1rem;" title="Configurar fechas">⚙️</button>
+            <button onclick="selectAccount('personal')" id="btnAcc_personal" class="acc-btn active">Personal</button>
+            <button onclick="selectAccount('agricola')" id="btnAcc_agricola" class="acc-btn">Agrícola</button>
+            <button onclick="selectAccount('cuscatlan')" id="btnAcc_cuscatlan" class="acc-btn">Cuscatlán</button>
+            <button onclick="openSettings()" class="acc-gear-btn" title="Configurar cuenta seleccionada">⚙️</button>
         </div>
 
         <div class="form-card">
@@ -128,32 +222,138 @@
         </div>
     </div>
 
+    <!-- ==================== REGISTROS ==================== -->
     <div id="tab-registros" class="tab-content">
-        <h2 style="color:var(--primary-p); margin-bottom:15px;">Historial</h2>
-        <div style="background: white; padding: 15px; border-radius: 15px; margin-bottom: 15px;">
+        <div class="reg-header-row">
+            <h2>Historial</h2>
+            <button onclick="exportPDF()" class="btn-pdf-top">📊 Exportar Auditoría PDF</button>
+        </div>
+
+        <div style="background: white; padding: 15px; border-radius: 16px; margin-bottom: 14px; box-shadow: 0 4px 8px rgba(15,23,42,0.04);">
+            <div class="reg-acc-pills">
+                <button class="reg-acc-pill active" id="regAcc_all" onclick="setRegAccFilter('all')">🌐 Todas</button>
+                <button class="reg-acc-pill" id="regAcc_personal" onclick="setRegAccFilter('personal')">👤 Personal</button>
+                <button class="reg-acc-pill" id="regAcc_agricola" onclick="setRegAccFilter('agricola')">🏦 Agrícola</button>
+                <button class="reg-acc-pill" id="regAcc_cuscatlan" onclick="setRegAccFilter('cuscatlan')">💳 Cuscatlán</button>
+            </div>
+
             <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                <button onclick="exportData()" style="flex:1; padding: 8px; border-radius: 8px; border: 1px solid #ccc; background:white;">📤 JSON</button>
-                <button onclick="document.getElementById('fileInput').click()" style="flex:1; padding: 8px; border-radius: 8px; border: 1px solid #ccc; background:white;">📥 Importar</button>
+                <button onclick="exportData()" style="flex:1; padding: 8px; border-radius: 10px; border: 1px solid #e2e8f0; background:#f8fafc; font-weight:600; color:#475569; cursor:pointer;">📤 JSON</button>
+                <button onclick="document.getElementById('fileInput').click()" style="flex:1; padding: 8px; border-radius: 10px; border: 1px solid #e2e8f0; background:#f8fafc; font-weight:600; color:#475569; cursor:pointer;">📥 Importar</button>
                 <input type="file" id="fileInput" class="hidden" accept=".json" onchange="importData(event)">
             </div>
-            <button onclick="exportPDF()" style="width:100%; padding: 10px; border-radius: 8px; border: none; background: #1e293b; color: white; font-weight: bold; margin-bottom: 10px; cursor: pointer; font-size: 0.95rem;">📊 Exportar Auditoria PDF</button>
-            <div class="form-group" style="margin-bottom:8px;">
+
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="regSearch" class="search-input" placeholder="Buscar por descripción, precio ($25.00), categoría..." oninput="onRegSearchInput()" autocomplete="off">
+                <button type="button" id="regSearchClear" class="search-clear" onclick="clearRegSearch()" title="Limpiar búsqueda">✕</button>
+            </div>
+
+            <div class="form-group" style="margin-bottom:10px;">
                 <label class="form-label" style="margin-bottom:3px;">Ordenar por</label>
-                <select id="sortMode" class="input-ctrl" style="padding:8px;" onchange="render()">
+                <select id="sortMode" class="input-ctrl" style="padding:9px 12px; font-size:0.9rem;" onchange="render()">
                     <option value="recientes">🕒 Último agregado</option>
                     <option value="liquidado">✅ Último liquidado</option>
                     <option value="pendiente">⏳ Falta de pagar</option>
                 </select>
             </div>
-            <div style="display: flex; gap: 8px;">
-                <input type="date" id="filter_start" class="input-ctrl" style="padding: 8px;">
-                <input type="date" id="filter_end" class="input-ctrl" style="padding: 8px;">
-                <button onclick="render()" style="background: var(--primary-p); color: white; border: none; padding: 8px 15px; border-radius: 8px;">🔍</button>
-            </div>
+
+            <button type="button" id="dateRangeBtn" class="date-range-trigger" onclick="openDateRangePicker('registros')">
+                <span style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:1.1rem;">📅</span>
+                    <span id="dateRangeLabel">Todo el historial (elegir rango)</span>
+                </span>
+                <span id="dateRangeAction" style="font-size:0.75rem; opacity:0.7;">▾</span>
+            </button>
         </div>
+
+        <div id="regSummaryBar" class="reg-summary-bar"></div>
         <div id="listReg"></div>
     </div>
 
+    <!-- ==================== ANIDADO (3 COLUMNAS) ==================== -->
+    <div id="tab-anidado" class="tab-content">
+        <div class="reg-header-row">
+            <h2>Cruce y Anidado</h2>
+            <button onclick="renderAnidado()" class="btn-pdf-top" style="background:var(--primary-p);">🔄 Actualizar</button>
+        </div>
+
+        <div class="nest-controls">
+            <div class="nest-filter-row">
+                <button class="nest-filter-btn active" id="nestFilt_linked" onclick="setNestFilter('linked')">🔗 Solo Cruces</button>
+                <button class="nest-filter-btn" id="nestFilt_pending" onclick="setNestFilter('pending')">⏳ Pendientes</button>
+                <button class="nest-filter-btn" id="nestFilt_all" onclick="setNestFilter('all')">🌐 Todas</button>
+            </div>
+
+            <div class="search-box" style="margin-bottom:10px;">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="nestSearch" class="search-input" placeholder="Filtrar en las 3 columnas por descripción o monto..." oninput="renderAnidado()" autocomplete="off">
+            </div>
+
+            <!-- Filtro de rango de fechas en Cruce Anidado (por defecto últimos 30 días) -->
+            <button type="button" id="nestDateRangeBtn" class="date-range-trigger has-range" onclick="openDateRangePicker('anidado')">
+                <span style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:1.1rem;">📅</span>
+                    <span id="nestDateRangeLabel">Últimos 30 días</span>
+                </span>
+                <span id="nestDateRangeAction" style="font-size:0.75rem; opacity:0.7;">▾</span>
+            </button>
+
+            <div class="nest-legend">
+                <span class="nest-legend-item"><span class="nest-dot" style="background:#10b981;"></span> Liquidado</span>
+                <span class="nest-legend-item"><span class="nest-dot" style="background:#f59e0b; border-top:2px dashed #f59e0b; height:0;"></span> Abono parcial</span>
+                <span class="nest-legend-item"><span class="nest-dot" style="background:#6366f1;"></span> Transferencia / Espejo</span>
+                <span style="margin-left:auto; font-style:italic;">Toca una tarjeta para resaltar su cadena</span>
+            </div>
+        </div>
+
+        <div id="nestFocusBanner" class="nest-focus-banner hidden">
+            <div id="nestFocusText"></div>
+            <button onclick="clearNestFocus()" style="border:none; background:#1d4ed8; color:white; padding:5px 10px; border-radius:8px; font-size:0.75rem; font-weight:700; cursor:pointer;">Ver todo</button>
+        </div>
+
+        <div class="nest-board-scroll" id="nestBoardScroll">
+            <div class="nest-board-inner" id="nestBoardInner">
+                <svg class="nest-svg-layer" id="nestSvg"></svg>
+                <div class="nest-columns">
+                    <div class="nest-col">
+                        <div class="nest-col-head col-personal">
+                            <div>
+                                <div id="nestColTitle_personal" style="font-weight:800; font-size:0.9rem;">👤 Personal</div>
+                                <div id="nestCount_personal" style="font-size:0.7rem; opacity:0.85;">0 movs</div>
+                            </div>
+                            <div id="nestBal_personal" style="font-weight:900; font-size:0.95rem;">$0.00</div>
+                        </div>
+                        <div class="nest-col-body" id="nestCol_personal"></div>
+                    </div>
+
+                    <div class="nest-col">
+                        <div class="nest-col-head col-agricola">
+                            <div>
+                                <div id="nestColTitle_agricola" style="font-weight:800; font-size:0.9rem;">🏦 Agrícola</div>
+                                <div id="nestCount_agricola" style="font-size:0.7rem; opacity:0.85;">0 movs</div>
+                            </div>
+                            <div id="nestBal_agricola" style="font-weight:900; font-size:0.95rem;">$0.00</div>
+                        </div>
+                        <div class="nest-col-body" id="nestCol_agricola"></div>
+                    </div>
+
+                    <div class="nest-col">
+                        <div class="nest-col-head col-cuscatlan">
+                            <div>
+                                <div id="nestColTitle_cuscatlan" style="font-weight:800; font-size:0.9rem;">💳 Cuscatlán</div>
+                                <div id="nestCount_cuscatlan" style="font-size:0.7rem; opacity:0.85;">0 movs</div>
+                            </div>
+                            <div id="nestBal_cuscatlan" style="font-weight:900; font-size:0.95rem;">$0.00</div>
+                        </div>
+                        <div class="nest-col-body" id="nestCol_cuscatlan"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== WHATSAPP ==================== -->
     <div id="tab-whatsapp" class="tab-content">
         <h2 style="color:var(--primary-p); margin-bottom:15px;">Enviar Cobros por WhatsApp</h2>
 
@@ -199,35 +399,95 @@
 <nav class="tab-bar">
     <button class="tab-item active" onclick="nav('inicio', this)">🏠<span>Inicio</span></button>
     <button class="tab-item" onclick="nav('registros', this)">📋<span>Registros</span></button>
+    <button class="tab-item" onclick="nav('anidado', this)">🔗<span>Anidado</span></button>
     <button class="tab-item" onclick="nav('whatsapp', this)">📲<span>WhatsApp</span></button>
 </nav>
 
-<div id="modalGeneric" class="modal-overlay">
+<div id="modalGeneric" class="modal-overlay" onclick="if(event.target===this) closeModal();">
     <div class="modal-body" id="modalContent"></div>
 </div>
 
 <script>
     let db, curAcc = 'personal', curSub = 'agricola', selIds = [], selNames = [], selAmounts = {}, tSum = 0;
     let selCatsMap = {}, conNetSigned = null;
-    // Bandera que indica que una conciliación (selección de pendientes a liquidar) fue
-    // realmente CONFIRMADA con "Cargar Pago" y sigue vigente para el próximo Guardar.
-    // Sin esta bandera, una selección abandonada (cancelada, o al cambiar de cuenta/categoría)
-    // podía quedar "pegada" y aplicarse por error a un registro completamente distinto.
     let conciliationActive = false;
 
-    // Limpia todo el estado de una conciliación en curso. Se llama al cancelar el modal,
-    // al cambiar de cuenta/subcuenta, al cambiar de categoría, o tras guardar.
+    // --- Estado de filtros en Registros ---
+    let regAccFilter = 'all';
+    let filterStartDate = '';
+    let filterEndDate = '';
+
+    // --- Estado del calendario moderno de rango (compartido entre Registros y Anidado) ---
+    let calTarget = 'registros'; // 'registros' | 'anidado'
+    let calViewYear = new Date().getFullYear();
+    let calViewMonth = new Date().getMonth();
+    let calTempStart = '';
+    let calTempEnd = '';
+
+    // --- Estado de la vista Anidado (3 columnas) ---
+    let nestFilterMode = 'linked'; // 'linked' | 'pending' | 'all'
+    let nestStartDate = '';
+    let nestEndDate = '';
+    let nestFocusedId = null;
+    let nestCurrentLinks = [];
+    let nestCurrentAllMap = new Map();
+
     function clearConciliacion() {
         selIds = []; selNames = []; selAmounts = {}; selCatsMap = {};
         tSum = 0; conNetSigned = null; conciliationActive = false;
     }
-    const incomeRules = ['quincena', 'ahorro', '💳_pago', '🤑_pago_prestamo'];
-    const limits = { agricola: 400, cuscatlan: 810 };
 
-    // --- Configuración persistente de fechas por subcuenta ---
-    let accountSettings = JSON.parse(localStorage.getItem('finDanielSettings') || 'null') || 
-        { agricola: { cutDay: 9, payDay: 6 }, cuscatlan: { cutDay: 9, payDay: 6 } };
+    const incomeRules = ['quincena', 'ahorro', '💳_pago', '🤑_pago_prestamo'];
+
+    // --- Configuración persistente de nombres, fechas y límites por cuenta ---
+    const defaultAccountSettings = {
+        personal: { name: 'Personal' },
+        agricola: { name: 'Agrícola', cutDay: 9, payDay: 6, limit: 400 },
+        cuscatlan: { name: 'Cuscatlán', cutDay: 9, payDay: 6, limit: 810 }
+    };
+    function loadSettings() {
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem('finDanielSettings') || '{}') || {}; } catch (e) {}
+        return {
+            personal: { ...defaultAccountSettings.personal, ...(saved.personal || {}) },
+            agricola: { ...defaultAccountSettings.agricola, ...(saved.agricola || {}) },
+            cuscatlan: { ...defaultAccountSettings.cuscatlan, ...(saved.cuscatlan || {}) }
+        };
+    }
+    let accountSettings = loadSettings();
     function saveSettings() { localStorage.setItem('finDanielSettings', JSON.stringify(accountSettings)); }
+
+    function getAccName(key) {
+        return (accountSettings[key] && accountSettings[key].name && accountSettings[key].name.trim())
+            ? accountSettings[key].name.trim()
+            : (defaultAccountSettings[key]?.name || key);
+    }
+
+    function getAccLimit(subKey) {
+        const val = parseFloat(accountSettings[subKey]?.limit);
+        if (!isNaN(val) && val > 0) return val;
+        return defaultAccountSettings[subKey]?.limit || 400;
+    }
+
+    function syncAccountNamesUI() {
+        const nP = getAccName('personal');
+        const nA = getAccName('agricola');
+        const nC = getAccName('cuscatlan');
+
+        const bP = document.getElementById('btnAcc_personal'); if (bP) bP.textContent = nP;
+        const bA = document.getElementById('btnAcc_agricola'); if (bA) bA.textContent = nA;
+        const bC = document.getElementById('btnAcc_cuscatlan'); if (bC) bC.textContent = nC;
+
+        const rP = document.getElementById('regAcc_personal'); if (rP) rP.textContent = `👤 ${nP}`;
+        const rA = document.getElementById('regAcc_agricola'); if (rA) rA.textContent = `🏦 ${nA}`;
+        const rC = document.getElementById('regAcc_cuscatlan'); if (rC) rC.textContent = `💳 ${nC}`;
+
+        const cP = document.getElementById('nestColTitle_personal'); if (cP) cP.textContent = `👤 ${nP}`;
+        const cA = document.getElementById('nestColTitle_agricola'); if (cA) cA.textContent = `🏦 ${nA}`;
+        const cC = document.getElementById('nestColTitle_cuscatlan'); if (cC) cC.textContent = `💳 ${nC}`;
+
+        updateUIColors();
+    }
 
     const request = indexedDB.open("FinanzasDanielDB", 2);
     request.onsuccess = (e) => { db = e.target.result; refresh(); init(); };
@@ -236,12 +496,9 @@
         if(!d.objectStoreNames.contains("trans")) d.createObjectStore("trans", { keyPath: "id", autoIncrement: true });
     };
 
-    // Entrada de monto estilo "app de banco": se escribe de derecha a izquierda —
-    // el primer dígito llena los centavos, el segundo las décimas, y así sucesivamente
-    // van corriendo hacia los enteros. Ej: escribir 1,2,3,4 da 0.01 → 0.12 → 1.23 → 12.34
     function formatMoneyInput(el) {
-        let digits = el.value.replace(/\D/g, '');       // solo dígitos, sin signos ni puntos
-        if (digits.length > 10) digits = digits.slice(-10); // límite razonable (hasta $99,999,999.99)
+        let digits = el.value.replace(/\D/g, '');
+        if (digits.length > 10) digits = digits.slice(-10);
         if (digits === '') { el.value = ''; return; }
         const cents = parseInt(digits, 10);
         el.value = (cents / 100).toFixed(2);
@@ -250,13 +507,51 @@
 
     function todayLocalISO() {
         const d = new Date();
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    function init() { document.getElementById('f_date').value = todayLocalISO(); updateCats(); }
+    function dateToISO(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function daysAgoISO(days) {
+        const d = new Date();
+        d.setDate(d.getDate() - days);
+        return dateToISO(d);
+    }
+
+    function formatShortDate(iso) {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString('es-SV', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function normalizeText(str) {
+        return (str || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function getAccountKey(r) {
+        if (r.acc === 'personal') return 'personal';
+        return (r.subAcc === 'cuscatlan') ? 'cuscatlan' : 'agricola';
+    }
+
+    function getAccountBadgeHTML(r) {
+        const k = getAccountKey(r);
+        return `<span class="acc-badge ${k}">${getAccName(k)}</span>`;
+    }
+
+    function init() {
+        document.getElementById('f_date').value = todayLocalISO();
+        // Filtro inicial de Cruce y Anidado: últimos 30 días
+        nestStartDate = daysAgoISO(30);
+        nestEndDate = todayLocalISO();
+
+        syncAccountNamesUI();
+        updateCats();
+        updateDateRangeButtonUI();
+        updateNestDateRangeUI();
+    }
 
     // --- LÓGICA DE FECHAS CON DÍAS CONFIGURABLES ---
     function getDaysToPay(purchaseDateStr, cuotasPagadas = 0, subAcc = null) {
@@ -283,80 +578,99 @@
     }
 
     function nav(id, b) {
-        document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
-        document.querySelectorAll('.tab-item').forEach(i=>i.classList.remove('active'));
-        document.getElementById('tab-'+id).classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-item').forEach(i => i.classList.remove('active'));
+        document.getElementById('tab-' + id).classList.add('active');
         b.classList.add('active');
-        if(id === 'registros') render();
-        if(id === 'whatsapp') waRender();
+        document.getElementById('appContainer').classList.toggle('wide-mode', id === 'anidado');
+        if (id === 'registros') render();
+        if (id === 'anidado') renderAnidado();
+        if (id === 'whatsapp') waRender();
     }
 
-    function changeAcc(a) {
-        clearConciliacion(); // Cambiar de cuenta cancela cualquier liquidación seleccionada y no confirmada
-        curAcc = a;
-        const isC = a === 'corriente';
-        document.getElementById('mainCard').classList.toggle('corriente-mode', isC);
-        document.getElementById('panelC').classList.toggle('hidden', !isC);
-        document.getElementById('boxDaily').classList.toggle('hidden', isC);
-        document.getElementById('subAccContainer').classList.toggle('hidden', !isC);
-        document.getElementById('btnP').classList.toggle('active', a==='personal');
-        document.getElementById('btnC').classList.toggle('active', isC);
-        updateUIColors();
-        updateCats(); 
-        refresh();
-    }
-
-    function changeSub(s, internal = false) {
-        // internal=true se usa cuando la propia app cambia de subcuenta como parte de
-        // aplicar una conciliación ya confirmada (ver applyCon) o al refrescar ajustes;
-        // en ese caso NO se debe borrar la selección que se acaba de confirmar.
+    // Selección unificada de las 3 cuentas (Personal, Agrícola, Cuscatlán)
+    function selectAccount(key, internal = false) {
         if (!internal) clearConciliacion();
-        curSub = s;
-        document.getElementById('btnSubAgri').classList.toggle('active', s==='agricola');
-        document.getElementById('btnSubCusca').classList.toggle('active', s==='cuscatlan');
-        document.getElementById('valLimit').innerText = `$${limits[s].toFixed(2)}`;
-        const cfg = accountSettings[s] || { cutDay: 9, payDay: 6 };
-        document.getElementById('valCutDay').innerText = cfg.cutDay;
-        document.getElementById('valPayDay').innerText = cfg.payDay;
+        const isPersonal = (key === 'personal');
+        curAcc = isPersonal ? 'personal' : 'corriente';
+        if (!isPersonal) curSub = key;
+
+        document.getElementById('mainCard').classList.toggle('corriente-mode', !isPersonal);
+        document.getElementById('panelC').classList.toggle('hidden', isPersonal);
+        document.getElementById('boxDaily').classList.toggle('hidden', !isPersonal);
+
+        ['personal', 'agricola', 'cuscatlan'].forEach(k => {
+            const btn = document.getElementById('btnAcc_' + k);
+            if (btn) btn.classList.toggle('active', k === key);
+        });
+
+        if (!isPersonal) {
+            document.getElementById('valLimit').innerText = `$${getAccLimit(curSub).toFixed(2)}`;
+            const cfg = accountSettings[curSub] || { cutDay: 9, payDay: 6 };
+            document.getElementById('valCutDay').innerText = cfg.cutDay;
+            document.getElementById('valPayDay').innerText = cfg.payDay;
+        }
+
         updateUIColors();
+        updateCats();
         refresh();
     }
 
     function openSettings() {
-        const cfg = accountSettings[curSub] || { cutDay: 9, payDay: 6 };
+        const activeKey = curAcc === 'personal' ? 'personal' : curSub;
+        const cfg = accountSettings[activeKey] || {};
+        const isCredit = activeKey !== 'personal';
         const content = document.getElementById('modalContent');
+
         content.innerHTML = `
-            <h3>⚙️ Configurar Fechas - ${curSub.toUpperCase()}</h3>
-            <p style="color:#64748b; font-size:0.85rem;">Configura los días de corte y pago para la cuenta <b>${curSub}</b>.</p>
+            <h3>⚙️ Configurar ${getAccName(activeKey)}</h3>
+            <p style="color:#64748b; font-size:0.85rem; margin-top:-6px;">Personaliza el nombre${isCredit ? ', límite y fechas de corte y pago' : ''} de esta cuenta.</p>
+            <div class="form-group">
+                <label class="form-label">Nombre de la cuenta</label>
+                <input type="text" id="cfg_name" class="input-ctrl" value="${getAccName(activeKey)}" maxlength="24" placeholder="Ej: Personal, Agrícola...">
+            </div>
+            ${isCredit ? `
+            <div class="form-group">
+                <label class="form-label">Límite de crédito ($)</label>
+                <input type="number" id="cfg_limit" class="input-ctrl" inputmode="decimal" step="0.01" min="1" value="${getAccLimit(activeKey)}">
+            </div>
             <div class="form-group">
                 <label class="form-label">Día de Corte (1-31)</label>
-                <input type="number" id="cfg_cut" class="input-ctrl" inputmode="numeric" pattern="[0-9]*" min="1" max="31" value="${cfg.cutDay}">
+                <input type="number" id="cfg_cut" class="input-ctrl" inputmode="numeric" pattern="[0-9]*" min="1" max="31" value="${cfg.cutDay || 9}">
             </div>
             <div class="form-group">
                 <label class="form-label">Día de Pago (1-31)</label>
-                <input type="number" id="cfg_pay" class="input-ctrl" inputmode="numeric" pattern="[0-9]*" min="1" max="31" value="${cfg.payDay}">
+                <input type="number" id="cfg_pay" class="input-ctrl" inputmode="numeric" pattern="[0-9]*" min="1" max="31" value="${cfg.payDay || 6}">
             </div>
             <div style="background:#fef9c3; border:1px solid #fde047; padding:10px; border-radius:8px; font-size:0.8rem; color:#854d0e; margin-bottom:15px;">
                 💡 Ej: Corte día 9 → compras antes del 9 pagan el día 6 del mes siguiente. Compras después del 9 pagan el día 6 en dos meses.
-            </div>
-            <button onclick="applySettings()" class="btn-save">Guardar Configuración</button>
+            </div>` : ''}
+            <button onclick="applySettings('${activeKey}')" class="btn-save">Guardar Configuración</button>
             <button onclick="closeModal()" style="width:100%;border:none;margin-top:10px;color:gray;background:none;cursor:pointer;">Cancelar</button>`;
         document.getElementById('modalGeneric').classList.add('show');
     }
 
-    function applySettings() {
-        const cutDay = parseInt(document.getElementById('cfg_cut').value) || 9;
-        const payDay = parseInt(document.getElementById('cfg_pay').value) || 6;
-        accountSettings[curSub] = { cutDay, payDay };
+    function applySettings(activeKey) {
+        const newName = (document.getElementById('cfg_name').value || '').trim() || defaultAccountSettings[activeKey].name;
+        accountSettings[activeKey].name = newName;
+
+        if (activeKey !== 'personal') {
+            const newLimit = parseFloat(document.getElementById('cfg_limit').value);
+            if (!isNaN(newLimit) && newLimit > 0) accountSettings[activeKey].limit = newLimit;
+            accountSettings[activeKey].cutDay = parseInt(document.getElementById('cfg_cut').value) || 9;
+            accountSettings[activeKey].payDay = parseInt(document.getElementById('cfg_pay').value) || 6;
+        }
         saveSettings();
-        changeSub(curSub, true); // Refresh display (no cancela selección en curso)
+        syncAccountNamesUI();
+        selectAccount(activeKey, true);
+        if (document.getElementById('tab-registros').classList.contains('active')) render();
+        if (document.getElementById('tab-anidado').classList.contains('active')) renderAnidado();
         closeModal();
-        alert(`✅ Configuración guardada para ${curSub.toUpperCase()}: Corte día ${cutDay}, Pago día ${payDay}`);
     }
 
     function updateUIColors() {
         const isC = curAcc === 'corriente';
-        document.getElementById('labelAcc').innerText = isC ? `Cuenta Corriente (${curSub.toUpperCase()})` : "Cuenta Personal";
+        document.getElementById('labelAcc').innerText = isC ? `Cuenta ${getAccName(curSub)}` : `Cuenta ${getAccName('personal')}`;
         document.getElementById('saveBtn').style.background = isC ? 'var(--primary-c)' : 'var(--primary-p)';
         document.getElementById('saveBtn').style.color = isC ? 'var(--text-dark)' : 'white';
     }
@@ -370,133 +684,129 @@
     }
 
     function handleCat(v) {
-        // Cambiar la categoría manualmente abandona cualquier selección de conciliación
-        // que estuviera pendiente de una elección anterior (evita que se aplique a un
-        // registro que en realidad es un cargo/gasto distinto).
         clearConciliacion();
         document.getElementById('grpCuotas').classList.toggle('hidden', v !== '📅_cuotas');
         if (v.includes('pago') || v.includes('tarjeta')) openConciliacion(v);
     }
 
-function openConciliacion(cat) {
-    const modal = document.getElementById('modalGeneric');
-    const content = document.getElementById('modalContent');
-    selIds = []; tSum = 0; selNames = []; selAmounts = {};
-    
-    let targetAcc = cat.includes('prestamo') ? 'personal' : 'corriente';
-    let targetCats = cat.includes('prestamo') ? ['🏦_prestamo', '🫴_debo'] : ['🛒_dia_a_dia', '📉_pasivo', '🍕_recreacion', '📅_cuotas'];
-
-    db.transaction("trans","readonly").objectStore("trans").getAll().onsuccess = (e) => {
-        const pending = e.target.result.filter(r => {
-            const accMatch = r.acc === targetAcc;
-            const catMatch = targetCats.includes(r.cat);
-            const isDebt = r.status === 'pending' && (r.cat === '🫴_debo' ? true : r.amt < 0);
-            const subMatch = (curAcc === 'personal') ? true : (r.subAcc === curSub);
-            return accMatch && isDebt && catMatch && subMatch;
-        });
-
-        content.innerHTML = `
-            <h3>Liquidar Pendientes</h3>
-            <p style="font-size:0.8rem;color:#64748b;margin-top:-5px;">Selecciona ítems y ajusta el monto a abonar por cada uno.</p>
-            <div id="pList"></div>
-            <div style="background:#f8fafc; padding:12px 15px; border-radius:10px; margin-top:12px; display:flex; justify-content:space-between; align-items:center; border:1px solid #e2e8f0;">
-                <span style="font-weight:600;">Total a Cargar:</span>
-                <span id="manualSum" style="font-size:1.3rem; font-weight:bold; color:var(--primary-p);">$0.00</span>
-            </div>
-            <button onclick="applyCon()" class="btn-save" style="margin-top:15px;">Cargar Pago</button>
-            <button onclick="clearConciliacion(); closeModal();" style="width:100%; border:none; margin-top:10px; color:gray; background:none; cursor:pointer;">Cancelar</button>`;
+    function openConciliacion(cat) {
+        const modal = document.getElementById('modalGeneric');
+        const content = document.getElementById('modalContent');
+        selIds = []; tSum = 0; selNames = []; selAmounts = {};
         
-        const list = document.getElementById('pList');
-        if (pending.length === 0) {
-            list.innerHTML = '<p style="text-align:center;color:#94a3b8;padding:20px;">Sin pendientes para liquidar.</p>';
-        }
+        let targetAcc = cat.includes('prestamo') ? 'personal' : 'corriente';
+        let targetCats = cat.includes('prestamo') ? ['🏦_prestamo', '🫴_debo'] : ['🛒_dia_a_dia', '📉_pasivo', '🍕_recreacion', '📅_cuotas'];
 
-        pending.forEach(r => {
-            let totalDeuda = r.cat === '📅_cuotas' ? (Math.abs(r.amt)/r.total_cuotas) : (r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt));
-            let yaPagado = r.abonado || 0;
-            let saldoPendiente = totalDeuda - yaPagado;
-            let venc = (r.acc === 'corriente') ? getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc) : null;
-            let debtTag = r.cat === '🫴_debo' ? '<span style="background:#fee2e2;color:#991b1b;font-size:0.6rem;font-weight:900;padding:1px 5px;border-radius:5px;">YO DEBO</span>' : (r.cat === '🏦_prestamo' ? '<span style="background:#dbeafe;color:#1d4ed8;font-size:0.6rem;font-weight:900;padding:1px 5px;border-radius:5px;">ME DEBEN</span>' : '');
+        db.transaction("trans","readonly").objectStore("trans").getAll().onsuccess = (e) => {
+            const pending = e.target.result.filter(r => {
+                const accMatch = r.acc === targetAcc;
+                const catMatch = targetCats.includes(r.cat);
+                const isDebt = r.status === 'pending' && (r.cat === '🫴_debo' ? true : r.amt < 0);
+                const subMatch = (curAcc === 'personal') ? true : (r.subAcc === curSub);
+                return accMatch && isDebt && catMatch && subMatch;
+            });
 
-            let d = document.createElement('div');
-            d.style = "padding:10px; border-bottom:1px solid #f1f5f9;";
-            d.innerHTML = `
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <input type="checkbox" id="chk_${r.id}" onchange="tick(${r.id},'${r.desc.replace(/'/g,"\\'")}','${r.subAcc||'agricola'}','${r.cat}')">
-                    <div style="flex:1;">
-                        <b style="font-size:0.9rem;">${r.desc}</b> ${debtTag}
-                        <br><small style="color:#64748b;">${(r.subAcc||'agricola').toUpperCase()} | ${r.cat.replace(/_/g,' ').replace(/[^\w\s]/gu,'').trim()}${yaPagado > 0 ? ` | abonado: $${yaPagado.toFixed(2)}` : ''}</small>
-                        ${venc ? `<br><span class="vence-pill ${venc.days<5?'vence-danger':'vence-ok'}">Vence en ${venc.days}d — ${venc.label}</span>` : ''}
-                    </div>
-                    <span style="font-size:0.75rem;color:#94a3b8;">máx<br><b style="color:var(--text-dark);">$${saldoPendiente.toFixed(2)}</b></span>
+            content.innerHTML = `
+                <h3>Liquidar Pendientes</h3>
+                <p style="font-size:0.8rem;color:#64748b;margin-top:-5px;">Selecciona ítems y ajusta el monto a abonar por cada uno.</p>
+                <div id="pList"></div>
+                <div style="background:#f8fafc; padding:12px 15px; border-radius:10px; margin-top:12px; display:flex; justify-content:space-between; align-items:center; border:1px solid #e2e8f0;">
+                    <span style="font-weight:600;">Total a Cargar:</span>
+                    <span id="manualSum" style="font-size:1.3rem; font-weight:bold; color:var(--primary-p);">$0.00</span>
                 </div>
-                <div id="row_${r.id}" style="display:none; margin-top:8px; padding:8px; background:#f8fafc; border-radius:8px; align-items:center; gap:8px;">
-                    <label style="font-size:0.8rem;color:#64748b;flex:1;">Monto a abonar:</label>
-                    <input type="number" id="amt_${r.id}" class="input-ctrl" 
-                           style="width:110px; padding:8px; font-size:0.95rem; font-weight:bold; text-align:right;"
-                           inputmode="decimal" step="0.01" min="0.01" max="${saldoPendiente.toFixed(2)}" 
-                           value="${saldoPendiente.toFixed(2)}"
-                           oninput="updateItemAmt(${r.id})">
-                </div>`;
-            list.appendChild(d);
-        });
-        modal.classList.add('show');
-    };
-}
+                <button onclick="applyCon()" class="btn-save" style="margin-top:15px;">Cargar Pago</button>
+                <button onclick="clearConciliacion(); closeModal();" style="width:100%; border:none; margin-top:10px; color:gray; background:none; cursor:pointer;">Cancelar</button>`;
+            
+            const list = document.getElementById('pList');
+            if (pending.length === 0) {
+                list.innerHTML = '<p style="text-align:center;color:#94a3b8;padding:20px;">Sin pendientes para liquidar.</p>';
+            }
+
+            pending.forEach(r => {
+                let totalDeuda = r.cat === '📅_cuotas' ? (Math.abs(r.amt)/r.total_cuotas) : (r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt));
+                let yaPagado = r.abonado || 0;
+                let saldoPendiente = totalDeuda - yaPagado;
+                let venc = (r.acc === 'corriente') ? getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc) : null;
+                let debtTag = r.cat === '🫴_debo' ? '<span style="background:#fee2e2;color:#991b1b;font-size:0.6rem;font-weight:900;padding:1px 5px;border-radius:5px;">YO DEBO</span>' : (r.cat === '🏦_prestamo' ? '<span style="background:#dbeafe;color:#1d4ed8;font-size:0.6rem;font-weight:900;padding:1px 5px;border-radius:5px;">ME DEBEN</span>' : '');
+
+                let d = document.createElement('div');
+                d.style = "padding:10px; border-bottom:1px solid #f1f5f9;";
+                d.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <input type="checkbox" id="chk_${r.id}" onchange="tick(${r.id},'${r.desc.replace(/'/g,"\\'")}','${r.subAcc||'agricola'}','${r.cat}')">
+                        <div style="flex:1;">
+                            <b style="font-size:0.9rem;">${r.desc}</b> ${debtTag}
+                            <br><small style="color:#64748b;">${getAccName(getAccountKey(r)).toUpperCase()} | ${r.cat.replace(/_/g,' ').replace(/[^\w\s]/gu,'').trim()}${yaPagado > 0 ? ` | abonado: $${yaPagado.toFixed(2)}` : ''}</small>
+                            ${venc ? `<br><span class="vence-pill ${venc.days<5?'vence-danger':'vence-ok'}">Vence en ${venc.days}d — ${venc.label}</span>` : ''}
+                        </div>
+                        <span style="font-size:0.75rem;color:#94a3b8;">máx<br><b style="color:var(--text-dark);">$${saldoPendiente.toFixed(2)}</b></span>
+                    </div>
+                    <div id="row_${r.id}" style="display:none; margin-top:8px; padding:8px; background:#f8fafc; border-radius:8px; align-items:center; gap:8px;">
+                        <label style="font-size:0.8rem;color:#64748b;flex:1;">Monto a abonar:</label>
+                        <input type="number" id="amt_${r.id}" class="input-ctrl" 
+                               style="width:110px; padding:8px; font-size:0.95rem; font-weight:bold; text-align:right;"
+                               inputmode="decimal" step="0.01" min="0.01" max="${saldoPendiente.toFixed(2)}" 
+                               value="${saldoPendiente.toFixed(2)}"
+                               oninput="updateItemAmt(${r.id})">
+                    </div>`;
+                list.appendChild(d);
+            });
+            modal.classList.add('show');
+        };
+    }
 
     let tempSub = 'agricola';
 
-function tick(id, name, sub, cat) {
-    const chk = document.getElementById(`chk_${id}`);
-    const row = document.getElementById(`row_${id}`);
-    const amtInput = document.getElementById(`amt_${id}`);
-    const idx = selIds.indexOf(id);
-    
-    if (chk.checked) {
-        if (idx === -1) { selIds.push(id); selNames.push(name); }
-        selAmounts[id] = parseFloat(amtInput.value) || 0;
-        selCatsMap[id] = cat;
-        row.style.display = 'flex';
-        tempSub = sub;
-    } else {
-        if (idx > -1) { selIds.splice(idx,1); selNames.splice(selNames.indexOf(name),1); }
-        delete selAmounts[id];
-        delete selCatsMap[id];
-        row.style.display = 'none';
-    }
-    recalcTotal();
-}
-
-function updateItemAmt(id) {
-    if (selIds.includes(id)) {
+    function tick(id, name, sub, cat) {
+        const chk = document.getElementById(`chk_${id}`);
+        const row = document.getElementById(`row_${id}`);
         const amtInput = document.getElementById(`amt_${id}`);
-        selAmounts[id] = parseFloat(amtInput.value) || 0;
+        const idx = selIds.indexOf(id);
+        
+        if (chk.checked) {
+            if (idx === -1) { selIds.push(id); selNames.push(name); }
+            selAmounts[id] = parseFloat(amtInput.value) || 0;
+            selCatsMap[id] = cat;
+            row.style.display = 'flex';
+            tempSub = sub;
+        } else {
+            if (idx > -1) { selIds.splice(idx,1); selNames.splice(selNames.indexOf(name),1); }
+            delete selAmounts[id];
+            delete selCatsMap[id];
+            row.style.display = 'none';
+        }
         recalcTotal();
     }
-}
 
-function recalcTotal() {
-    tSum = Object.values(selAmounts).reduce((s,v) => s + v, 0);
-    const el = document.getElementById('manualSum');
-    if (el) el.textContent = `$${tSum.toFixed(2)}`;
-}
+    function updateItemAmt(id) {
+        if (selIds.includes(id)) {
+            const amtInput = document.getElementById(`amt_${id}`);
+            selAmounts[id] = parseFloat(amtInput.value) || 0;
+            recalcTotal();
+        }
+    }
 
-function applyCon() { 
-    if (selIds.length === 0) { alert("Selecciona al menos un ítem."); return; }
+    function recalcTotal() {
+        tSum = Object.values(selAmounts).reduce((s,v) => s + v, 0);
+        const el = document.getElementById('manualSum');
+        if (el) el.textContent = `$${tSum.toFixed(2)}`;
+    }
 
-    // Signo neto: liquidar un "Préstamo" (me pagan) suma al saldo; liquidar un "Debo" (yo pago) resta.
-    conNetSigned = selIds.reduce((s, id) => {
-        const amt = selAmounts[id] || 0;
-        return s + (selCatsMap[id] === '🫴_debo' ? -amt : amt);
-    }, 0);
+    function applyCon() { 
+        if (selIds.length === 0) { alert("Selecciona al menos un ítem."); return; }
 
-    document.getElementById('f_amt').value = tSum.toFixed(2);
-    if(selIds.length === 1) document.getElementById('f_desc').value = "Abono: " + selNames[0];
-    else document.getElementById('f_desc').value = `Abono: ${selIds.length} items`;
-    if(curAcc === 'personal') { curSub = tempSub; changeSub(tempSub, true); }
-    conciliationActive = true; // Confirmado: al Guardar sí debe liquidar estos ítems
-    closeModal();
-}
+        conNetSigned = selIds.reduce((s, id) => {
+            const amt = selAmounts[id] || 0;
+            return s + (selCatsMap[id] === '🫴_debo' ? -amt : amt);
+        }, 0);
+
+        document.getElementById('f_amt').value = tSum.toFixed(2);
+        if(selIds.length === 1) document.getElementById('f_desc').value = "Abono: " + selNames[0];
+        else document.getElementById('f_desc').value = `Abono: ${selIds.length} items`;
+        if(curAcc === 'personal') { curSub = tempSub; }
+        conciliationActive = true;
+        closeModal();
+    }
 
     function closeModal() { document.getElementById('modalGeneric').classList.remove('show'); }
 
@@ -509,16 +819,13 @@ function applyCon() {
 
         let finalAmt;
         if (ca === '🫴_debo') {
-            // Registrar una deuda propia no debe mover el saldo hasta que se pague.
             finalAmt = 0;
         } else if (ca === '🤑_pago_prestamo' && conNetSigned !== null) {
-            // Viene de la conciliación: puede sumar (préstamo que me pagan) o restar (debo que yo pago).
             finalAmt = conNetSigned;
         } else {
             finalAmt = (incomeRules.some(r => ca.includes(r)) && ca !== '💳_pago_tarjeta') ? am : -am;
         }
 
-        // Status: corriente gastos = pending. Personal prestamo/debo = pending. Resto = paid.
         let initialStatus;
         if (ca === '🫴_debo') initialStatus = 'pending';
         else if (finalAmt > 0) initialStatus = 'paid';
@@ -526,30 +833,18 @@ function applyCon() {
         else if (ca === '🏦_prestamo') initialStatus = 'pending';
         else initialStatus = 'paid';
 
-        // IMPORTANTE: kids/kidAmounts sólo se guardan si esta selección de conciliación
-        // fue realmente confirmada con "Cargar Pago" (conciliationActive). Si quedó una
-        // selección vieja "pegada" de una conciliación cancelada o de otra cuenta, este
-        // registro (que puede ser un cargo/gasto normal) NO debe arrastrarla ni marcar
-        // esos ítems como liquidados.
+        const nowTs = Date.now();
         const entry = { date:d, desc:de, cat:ca, amt:finalAmt, acc:curAcc, subAcc: curSub, status: initialStatus,
-            kids: conciliationActive ? [...selIds] : [], kidAmounts: conciliationActive ? {...selAmounts} : {}, ts:Date.now() };
+            kids: conciliationActive ? [...selIds] : [], kidAmounts: conciliationActive ? {...selAmounts} : {}, ts:nowTs };
         if (ca === '📅_cuotas') { entry.total_cuotas = parseInt(document.getElementById('f_cuotas').value) || 1; entry.cuotas_pagadas = 0; }
         if (ca === '🫴_debo') { entry.debtAmt = am; }
 
         if (curAcc === 'personal' && ca === '💳_pago_tarjeta') {
-            // Registro espejo en Corriente: debe llevar los mismos kids/kidAmounts que el
-            // registro de Personal, y marcar de dónde vino el dinero — así al revisar el
-            // Historial de Corriente y tocar este "PAGO", sí se ve qué ítems liquidó.
-            // isMirror:true = este registro es sólo el "recibo" espejo en Corriente; la
-            // liquidación real de los ítems la controla el registro de Personal (arriba),
-            // así que al borrar SOLO este espejo no se debe revertir nada de nuevo
-            // (evita revertir dos veces si luego también se borra el de Personal).
             st.add({ date:d, desc: `PAGO: ${de}`, cat: '💳_pago', amt: am, acc: 'corriente', subAcc: curSub, status:'paid',
                 kids: conciliationActive ? [...selIds] : [], kidAmounts: conciliationActive ? {...selAmounts} : {},
-                originAcc: 'personal', isMirror: true, ts:Date.now() + 1 });
+                originAcc: 'personal', isMirror: true, ts: nowTs + 1 });
         }
 
-        // Aplicar abonos POR ÍTEM según selAmounts — únicamente si esta conciliación fue confirmada.
         if (conciliationActive) {
             selIds.forEach(id => {
                 const montoAplicar = selAmounts[id] || 0;
@@ -574,7 +869,6 @@ function applyCon() {
                         res.abonado = yaAbonado + montoAplicar;
                     }
 
-                    // --- Bitácora: guarda la fecha (y hora) de cada abono en el propio ítem ---
                     res.lastPaymentDate = d;
                     res.lastPaymentTs = Date.now();
                     if (res.status === 'paid') { res.paidDate = d; res.paidTs = res.lastPaymentTs; }
@@ -632,14 +926,264 @@ function applyCon() {
                 valProj.style.color = (promedioGasto > disponibleDiario) ? "#ff4444" : "#10b981";
             } else {
                 labelProj.firstChild.textContent = "Proyectado: ";
-                valProj.innerText = `$${(limits[curSub] + sC).toFixed(2)}`;
+                valProj.innerText = `$${(getAccLimit(curSub) + sC).toFixed(2)}`;
                 valProj.style.color = "inherit";
             }
         };
     }
 
-    // Para el orden "Falta de pagar": ¿este registro es una deuda pendiente?, y si lo es,
-    // qué tan urgente (días para el próximo pago; sin fecha de corte = prioridad media).
+    /* ================= FILTROS DE REGISTROS Y CALENDARIO MODERNO (COMPARTIDO) ================= */
+    function setRegAccFilter(mode) {
+        regAccFilter = mode;
+        ['all', 'personal', 'agricola', 'cuscatlan'].forEach(k => {
+            const btn = document.getElementById('regAcc_' + k);
+            if (btn) btn.classList.toggle('active', k === mode);
+        });
+        render();
+    }
+
+    function onRegSearchInput() {
+        const val = document.getElementById('regSearch').value;
+        document.getElementById('regSearchClear').classList.toggle('visible', val.length > 0);
+        render();
+    }
+
+    function clearRegSearch() {
+        document.getElementById('regSearch').value = '';
+        document.getElementById('regSearchClear').classList.remove('visible');
+        render();
+    }
+
+    function matchesSearch(r, rawQuery) {
+        const q = rawQuery.trim();
+        if (!q) return true;
+        const normQ = normalizeText(q);
+        const isDebo = r.cat === '🫴_debo';
+        const displayAmt = isDebo ? -(r.debtAmt || 0) : r.amt;
+        const absAmt = Math.abs(displayAmt);
+
+        const accKey = getAccountKey(r);
+        const accText = `${getAccName(accKey)} ${accKey === 'personal' ? 'personal' : 'corriente ' + accKey}`;
+        const haystack = normalizeText(`${r.desc} ${r.cat.replace(/_/g, ' ')} ${accText} ${r.date}`);
+        if (haystack.includes(normQ)) return true;
+
+        const cleanNum = q.replace(/[$,\s+-]/g, '');
+        if (cleanNum && /^\d+(\.\d*)?$/.test(cleanNum)) {
+            const amtFixed = absAmt.toFixed(2);
+            const amtPlain = String(absAmt);
+            if (amtFixed.includes(cleanNum) || amtPlain.includes(cleanNum)) return true;
+            const numVal = parseFloat(cleanNum);
+            if (!isNaN(numVal) && Math.abs(absAmt - numVal) < 0.005) return true;
+        }
+        return false;
+    }
+
+    function updateDateRangeButtonUI() {
+        const btn = document.getElementById('dateRangeBtn');
+        const lbl = document.getElementById('dateRangeLabel');
+        const act = document.getElementById('dateRangeAction');
+        if (!btn || !lbl) return;
+
+        if (filterStartDate || filterEndDate) {
+            btn.classList.add('has-range');
+            if (filterStartDate && filterEndDate && filterStartDate !== filterEndDate) {
+                lbl.textContent = `${formatShortDate(filterStartDate)}  →  ${formatShortDate(filterEndDate)}`;
+            } else {
+                lbl.textContent = formatShortDate(filterStartDate || filterEndDate);
+            }
+            act.innerHTML = `<span class="dr-clear-mini" onclick="event.stopPropagation(); clearDateRange('registros');" title="Quitar rango">✕</span>`;
+        } else {
+            btn.classList.remove('has-range');
+            lbl.textContent = 'Todo el historial (elegir rango)';
+            act.textContent = '▾';
+        }
+    }
+
+    function updateNestDateRangeUI() {
+        const btn = document.getElementById('nestDateRangeBtn');
+        const lbl = document.getElementById('nestDateRangeLabel');
+        const act = document.getElementById('nestDateRangeAction');
+        if (!btn || !lbl) return;
+
+        if (nestStartDate || nestEndDate) {
+            btn.classList.add('has-range');
+            if (nestStartDate === daysAgoISO(30) && nestEndDate === todayLocalISO()) {
+                lbl.textContent = `Últimos 30 días (${formatShortDate(nestStartDate)} → Hoy)`;
+            } else if (nestStartDate && nestEndDate && nestStartDate !== nestEndDate) {
+                lbl.textContent = `${formatShortDate(nestStartDate)}  →  ${formatShortDate(nestEndDate)}`;
+            } else {
+                lbl.textContent = formatShortDate(nestStartDate || nestEndDate);
+            }
+            act.innerHTML = `<span class="dr-clear-mini" onclick="event.stopPropagation(); clearDateRange('anidado');" title="Ver todo el historial">✕</span>`;
+        } else {
+            btn.classList.remove('has-range');
+            lbl.textContent = 'Todo el historial (elegir rango)';
+            act.textContent = '▾';
+        }
+    }
+
+    function clearDateRange(target = 'registros') {
+        if (target === 'anidado') {
+            nestStartDate = '';
+            nestEndDate = '';
+            updateNestDateRangeUI();
+            renderAnidado();
+        } else {
+            filterStartDate = '';
+            filterEndDate = '';
+            updateDateRangeButtonUI();
+            render();
+        }
+    }
+
+    function openDateRangePicker(target = 'registros') {
+        calTarget = target;
+        calTempStart = (target === 'anidado') ? nestStartDate : filterStartDate;
+        calTempEnd = (target === 'anidado') ? nestEndDate : filterEndDate;
+        const ref = calTempStart ? new Date(calTempStart + 'T00:00:00') : new Date();
+        calViewYear = ref.getFullYear();
+        calViewMonth = ref.getMonth();
+        renderDateRangeModal();
+        document.getElementById('modalGeneric').classList.add('show');
+    }
+
+    function renderDateRangeModal() {
+        const content = document.getElementById('modalContent');
+        const monthDate = new Date(calViewYear, calViewMonth, 1);
+        const monthLabel = monthDate.toLocaleDateString('es-SV', { month: 'long', year: 'numeric' });
+        const todayISO = todayLocalISO();
+
+        let firstDay = monthDate.getDay() - 1;
+        if (firstDay < 0) firstDay = 6;
+        const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+
+        let daysHTML = '';
+        for (let i = 0; i < firstDay; i++) daysHTML += `<div class="cal-day empty"></div>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            let cls = 'cal-day';
+            if (iso === todayISO) cls += ' today';
+            if (calTempStart && calTempEnd) {
+                if (iso === calTempStart && iso === calTempEnd) cls += ' range-single';
+                else if (iso === calTempStart) cls += ' range-start';
+                else if (iso === calTempEnd) cls += ' range-end';
+                else if (iso > calTempStart && iso < calTempEnd) cls += ' in-range';
+            } else if (calTempStart && iso === calTempStart) {
+                cls += ' range-single';
+            }
+            daysHTML += `<button type="button" class="${cls}" onclick="calSelectDay('${iso}')">${d}</button>`;
+        }
+
+        const summaryText = calTempStart
+            ? (calTempEnd && calTempEnd !== calTempStart
+                ? `<b>${formatShortDate(calTempStart)}</b> al <b>${formatShortDate(calTempEnd)}</b>`
+                : `<b>${formatShortDate(calTempStart)}</b> (toca otra fecha para rango)`)
+            : '<span style="color:#94a3b8;">Sin filtro de fecha (Todo)</span>';
+
+        content.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0; font-size:1.05rem;">📅 Rango de Fechas</h3>
+                <button onclick="closeModal()" style="border:none; background:#f1f5f9; width:28px; height:28px; border-radius:50%; cursor:pointer; font-weight:bold; color:#64748b;">✕</button>
+            </div>
+
+            <div class="cal-presets">
+                <button class="cal-preset-btn" onclick="calPreset('today')">Hoy</button>
+                <button class="cal-preset-btn" onclick="calPreset('7d')">7 días</button>
+                <button class="cal-preset-btn" onclick="calPreset('30d')">30 días</button>
+                <button class="cal-preset-btn" onclick="calPreset('thisMonth')">Este mes</button>
+                <button class="cal-preset-btn" onclick="calPreset('lastMonth')">Mes pasado</button>
+                <button class="cal-preset-btn" onclick="calPreset('all')">Todo</button>
+            </div>
+
+            <div class="cal-nav">
+                <button type="button" class="cal-nav-btn" onclick="calShiftMonth(-1)">‹</button>
+                <div class="cal-month-title">${monthLabel}</div>
+                <button type="button" class="cal-nav-btn" onclick="calShiftMonth(1)">›</button>
+            </div>
+
+            <div class="cal-weekdays">
+                <div>Lu</div><div>Ma</div><div>Mi</div><div>Ju</div><div>Vi</div><div>Sá</div><div>Do</div>
+            </div>
+            <div class="cal-grid">${daysHTML}</div>
+
+            <div class="cal-summary">
+                <div>${summaryText}</div>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:14px;">
+                <button type="button" onclick="calTempStart=''; calTempEnd=''; renderDateRangeModal();" style="flex:1; padding:12px; border-radius:12px; border:1px solid #e2e8f0; background:white; font-weight:700; color:#64748b; cursor:pointer;">Limpiar</button>
+                <button type="button" onclick="applyDateRange()" style="flex:2; padding:12px; border-radius:12px; border:none; background:var(--primary-p); color:white; font-weight:700; cursor:pointer;">Aplicar Rango</button>
+            </div>`;
+    }
+
+    function calShiftMonth(delta) {
+        calViewMonth += delta;
+        if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+        if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+        renderDateRangeModal();
+    }
+
+    function calSelectDay(iso) {
+        if (!calTempStart || (calTempStart && calTempEnd)) {
+            calTempStart = iso;
+            calTempEnd = '';
+        } else {
+            if (iso < calTempStart) {
+                calTempEnd = calTempStart;
+                calTempStart = iso;
+            } else {
+                calTempEnd = iso;
+            }
+        }
+        renderDateRangeModal();
+    }
+
+    function calPreset(type) {
+        const now = new Date();
+        if (type === 'all') {
+            calTempStart = ''; calTempEnd = '';
+        } else if (type === 'today') {
+            const t = todayLocalISO();
+            calTempStart = t; calTempEnd = t;
+            calViewYear = now.getFullYear(); calViewMonth = now.getMonth();
+        } else if (type === '7d') {
+            calTempStart = daysAgoISO(6); calTempEnd = todayLocalISO();
+            calViewYear = now.getFullYear(); calViewMonth = now.getMonth();
+        } else if (type === '30d') {
+            calTempStart = daysAgoISO(30); calTempEnd = todayLocalISO();
+            calViewYear = now.getFullYear(); calViewMonth = now.getMonth();
+        } else if (type === 'thisMonth') {
+            const start = new Date(now.getFullYear(), now.getMonth(), 1);
+            const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            calTempStart = dateToISO(start); calTempEnd = dateToISO(end);
+            calViewYear = now.getFullYear(); calViewMonth = now.getMonth();
+        } else if (type === 'lastMonth') {
+            const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const end = new Date(now.getFullYear(), now.getMonth(), 0);
+            calTempStart = dateToISO(start); calTempEnd = dateToISO(end);
+            calViewYear = start.getFullYear(); calViewMonth = start.getMonth();
+        }
+        renderDateRangeModal();
+    }
+
+    function applyDateRange() {
+        const finalStart = calTempStart;
+        const finalEnd = calTempEnd || calTempStart;
+        if (calTarget === 'anidado') {
+            nestStartDate = finalStart;
+            nestEndDate = finalEnd;
+            updateNestDateRangeUI();
+            closeModal();
+            renderAnidado();
+        } else {
+            filterStartDate = finalStart;
+            filterEndDate = finalEnd;
+            updateDateRangeButtonUI();
+            closeModal();
+            render();
+        }
+    }
+
     function pendienteInfo(r) {
         const esDeuda = (r.amt < 0 || r.cat === '🫴_debo');
         if (!esDeuda || r.status === 'paid') return { pendiente: false, dias: Infinity };
@@ -647,35 +1191,51 @@ function applyCon() {
             const v = getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc);
             return { pendiente: true, dias: v.days };
         }
-        return { pendiente: true, dias: 999999 }; // préstamos/debo de personal no tienen fecha de corte
+        return { pendiente: true, dias: 999999 };
+    }
+
+    function filterByRegAcc(records) {
+        if (regAccFilter === 'all') return records;
+        if (regAccFilter === 'personal') return records.filter(r => r.acc === 'personal');
+        if (regAccFilter === 'agricola') return records.filter(r => r.acc === 'corriente' && (r.subAcc === 'agricola' || !r.subAcc));
+        if (regAccFilter === 'cuscatlan') return records.filter(r => r.acc === 'corriente' && r.subAcc === 'cuscatlan');
+        return records;
     }
 
     function render() {
+        if (!db) return;
         const l = document.getElementById('listReg'); l.innerHTML = "";
-        const start = document.getElementById('filter_start').value;
-        const end = document.getElementById('filter_end').value;
+        const searchQ = (document.getElementById('regSearch')?.value || '').trim();
         const sortSel = document.getElementById('sortMode');
         const sortMode = sortSel ? sortSel.value : 'recientes';
 
         db.transaction("trans","readonly").objectStore("trans").getAll().onsuccess = (e) => {
-            let all = e.target.result.filter(r =>
-                r.acc === curAcc && (curAcc === 'personal' ? true : (r.subAcc === curSub || (!r.subAcc && curSub === 'agricola')))
-            );
+            let baseByAcc = filterByRegAcc(e.target.result);
 
-            if (start || end) all = all.filter(r => (!start || r.date >= start) && (!end || r.date <= end));
-
-            // El saldo mostrado por registro siempre se calcula en orden CRONOLÓGICO real
-            // (fecha/ts ascendente), sin importar en qué orden se estén mostrando las filas.
-            const cronologico = [...all].sort((a,b) => a.date.localeCompare(b.date) || a.ts - b.ts);
+            const cronologico = [...baseByAcc].sort((a,b) => a.date.localeCompare(b.date) || a.ts - b.ts);
             let acumulado = 0;
             const saldoPorId = new Map();
             cronologico.forEach(r => { acumulado += r.amt; saldoPorId.set(r.id, acumulado); });
+
+            let all = [...baseByAcc];
+            if (filterStartDate || filterEndDate) {
+                all = all.filter(r => (!filterStartDate || r.date >= filterStartDate) && (!filterEndDate || r.date <= filterEndDate));
+            }
+            if (searchQ) {
+                all = all.filter(r => matchesSearch(r, searchQ));
+            }
+
+            const sumBar = document.getElementById('regSummaryBar');
+            if (sumBar) {
+                const totalNeto = all.reduce((s, r) => s + r.amt, 0);
+                sumBar.innerHTML = `<span>Mostrando <b>${all.length}</b> de ${baseByAcc.length} registros</span>
+                    <span>Neto visible: <b style="color:${totalNeto>=0?'var(--success)':'var(--danger)'}">${totalNeto>=0?'+':''}$${totalNeto.toFixed(2)}</b></span>`;
+            }
 
             const ordenRecientes = (a,b) => (b.date !== a.date) ? b.date.localeCompare(a.date) : b.ts - a.ts;
 
             let sorted;
             if (sortMode === 'liquidado') {
-                // Más recientemente liquidado/pagado primero; lo nunca liquidado va al final.
                 sorted = [...all].sort((a,b) => {
                     const ta = a.paidTs || (a.status === 'paid' ? a.ts : -Infinity);
                     const tb = b.paidTs || (b.status === 'paid' ? b.ts : -Infinity);
@@ -683,7 +1243,6 @@ function applyCon() {
                     return ordenRecientes(a,b);
                 });
             } else if (sortMode === 'pendiente') {
-                // Pendientes primero, con el vencimiento más próximo arriba; lo ya liquidado al final.
                 sorted = [...all].sort((a,b) => {
                     const pa = pendienteInfo(a), pb = pendienteInfo(b);
                     if (pa.pendiente !== pb.pendiente) return pa.pendiente ? -1 : 1;
@@ -692,6 +1251,11 @@ function applyCon() {
                 });
             } else {
                 sorted = [...all].sort(ordenRecientes);
+            }
+
+            if (sorted.length === 0) {
+                l.innerHTML = `<div style="background:white; padding:30px; border-radius:14px; text-align:center; color:#94a3b8; font-size:0.9rem;">No se encontraron registros con los filtros actuales.</div>`;
+                return;
             }
 
             sorted.forEach(r => {
@@ -703,27 +1267,28 @@ function applyCon() {
 
                 let st = (r.amt < 0 || isDebo) ? (r.status === 'paid' ? '<span class="status-pill status-paid">✅</span>' : '<span class="status-pill status-pending">⏳</span>') : '';
                 let extra = r.cat === '📅_cuotas' ? `<br><small style="color:var(--primary-p); font-weight:bold;">CUOTA: ${r.cuotas_pagadas}/${r.total_cuotas}</small>` : '';
-                let bName = r.acc === 'corriente' ? `[${(r.subAcc||'AGRI').toUpperCase()}] ` : '';
+                let accTag = regAccFilter === 'all' ? getAccountBadgeHTML(r) : (r.acc === 'corriente' ? `<span class="acc-badge ${getAccountKey(r)}">${getAccName(getAccountKey(r))}</span>` : '');
 
-                let venc = (r.acc === 'corriente' && r.status === 'pending' && r.amt < 0) ? getDaysToPay(r.date, r.cuotas_pagadas || 0) : null;
+                let venc = (r.acc === 'corriente' && r.status === 'pending' && r.amt < 0) ? getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc) : null;
 
-                // Fecha de liquidación/último abono, visible directamente en la lista (bitácora).
                 let liqLine = '';
                 if ((r.amt < 0 || isDebo)) {
                     if (r.status === 'paid' && r.paidDate) liqLine = `<br><small style="color:#166534;">✅ Liquidado: ${r.paidDate}</small>`;
                     else if (r.lastPaymentDate) liqLine = `<br><small style="color:#b45309;">⏳ Último abono: ${r.lastPaymentDate}</small>`;
                 }
 
+                const saldoLabel = regAccFilter === 'all' ? 'Global' : 'Saldo';
+
                 d.innerHTML = `
                     <div class="reg-info">
-                        <small>${r.date} ${st}</small>
-                        <b>${bName}${r.cat.replace(/_/g,' ')}</b>
+                        <small>${r.date} ${accTag}${st}</small>
+                        <b>${r.cat.replace(/_/g,' ')}</b>
                         <span>${r.desc}</span>${extra}${liqLine}
                         ${venc ? `<br><span class="vence-pill ${venc.days<5?'vence-danger':'vence-ok'}">Prox: ${venc.label} (${venc.days}d)</span>` : ''}
                     </div>
                     <div style="text-align:right; margin-right:30px">
                         <div style="font-weight:bold; color:${displayAmt>0?'var(--success)':'var(--danger)'}">${displayAmt>0?'+':''}$${Math.abs(displayAmt).toFixed(2)}</div>
-                        <div style="font-size:0.7rem; color:gray">${isDebo ? 'No afecta saldo' : 'Saldo: $'+(saldoPorId.get(r.id)||0).toFixed(2)}</div>
+                        <div style="font-size:0.7rem; color:gray">${isDebo ? 'No afecta saldo' : saldoLabel+': $'+(saldoPorId.get(r.id)||0).toFixed(2)}</div>
                     </div>
                     <button class="edit-btn">✏️</button>`;
 
@@ -734,6 +1299,320 @@ function applyCon() {
         };
     }
 
+    /* ================= VISTA ANIDADO (3 COLUMNAS + LÍNEAS DE CANCELACIÓN) ================= */
+    function setNestFilter(mode) {
+        nestFilterMode = mode;
+        ['linked', 'pending', 'all'].forEach(k => {
+            const btn = document.getElementById('nestFilt_' + k);
+            if (btn) btn.classList.toggle('active', k === mode);
+        });
+        nestFocusedId = null;
+        renderAnidado();
+    }
+
+    function clearNestFocus() {
+        nestFocusedId = null;
+        applyNestFocusVisuals();
+    }
+
+    function toggleNestFocus(id) {
+        nestFocusedId = (nestFocusedId === id) ? null : id;
+        applyNestFocusVisuals();
+    }
+
+    function renderAnidado() {
+        if (!db) return;
+        const searchQ = (document.getElementById('nestSearch')?.value || '').trim();
+
+        db.transaction("trans", "readonly").objectStore("trans").getAll().onsuccess = (e) => {
+            const all = e.target.result;
+            nestCurrentAllMap = new Map(all.map(r => [r.id, r]));
+
+            // Saldos totales globales por cuenta
+            const bals = { personal: 0, agricola: 0, cuscatlan: 0 };
+            all.forEach(r => { bals[getAccountKey(r)] += r.amt; });
+            document.getElementById('nestBal_personal').textContent = `$${bals.personal.toFixed(2)}`;
+            document.getElementById('nestBal_agricola').textContent = `$${bals.agricola.toFixed(2)}`;
+            document.getElementById('nestBal_cuscatlan').textContent = `$${bals.cuscatlan.toFixed(2)}`;
+
+            const mirrorByParent = new Map();
+            all.forEach(m => {
+                if (m.isMirror && m.originAcc === 'personal') {
+                    const parent = all.find(p =>
+                        p.acc === 'personal' &&
+                        p.cat === '💳_pago_tarjeta' &&
+                        p.date === m.date &&
+                        Math.abs((p.ts || 0) - (m.ts || 0)) <= 5000 &&
+                        Math.abs(Math.abs(p.amt) - Math.abs(m.amt)) < 0.01
+                    );
+                    if (parent) mirrorByParent.set(parent.id, m.id);
+                }
+            });
+
+            const links = [];
+            const connectedIds = new Set();
+
+            all.forEach(r => {
+                if (mirrorByParent.has(r.id)) {
+                    const mirrorId = mirrorByParent.get(r.id);
+                    links.push({ from: r.id, to: mirrorId, type: 'mirror', amt: Math.abs(r.amt) });
+                    connectedIds.add(r.id);
+                    connectedIds.add(mirrorId);
+                    return;
+                }
+
+                if (Array.isArray(r.kids) && r.kids.length > 0) {
+                    r.kids.forEach(kidId => {
+                        const kid = nestCurrentAllMap.get(kidId);
+                        if (!kid) return;
+                        const kidTotal = kid.cat === '🫴_debo' ? (kid.debtAmt || 0) : (Math.abs(kid.amt) / (kid.total_cuotas || 1));
+                        const applied = (r.kidAmounts && r.kidAmounts[kidId] !== undefined) ? r.kidAmounts[kidId] : kidTotal;
+                        const isPartial = applied < kidTotal - 0.005 || kid.status === 'pending';
+                        links.push({ from: r.id, to: kidId, type: isPartial ? 'partial' : 'paid', amt: applied });
+                        connectedIds.add(r.id);
+                        connectedIds.add(kidId);
+                    });
+                }
+            });
+
+            // 1. Filtro por rango de fechas (por defecto últimos 30 días)
+            let visible = all.filter(r => {
+                if (nestStartDate && r.date < nestStartDate) return false;
+                if (nestEndDate && r.date > nestEndDate) return false;
+                return true;
+            });
+
+            // 2. Filtro por modo (Solo Cruces / Pendientes / Todas)
+            visible = visible.filter(r => {
+                if (nestFilterMode === 'linked') return connectedIds.has(r.id);
+                if (nestFilterMode === 'pending') return r.status === 'pending' && (r.amt < 0 || r.cat === '🫴_debo');
+                return true;
+            });
+
+            // 3. Filtro de búsqueda
+            if (searchQ) {
+                const matchedSet = new Set(visible.filter(r => matchesSearch(r, searchQ)).map(r => r.id));
+                const visibleIdsNow = new Set(visible.map(r => r.id));
+                links.forEach(lk => {
+                    if (matchedSet.has(lk.from) && visibleIdsNow.has(lk.to)) matchedSet.add(lk.to);
+                    if (matchedSet.has(lk.to) && visibleIdsNow.has(lk.from)) matchedSet.add(lk.from);
+                });
+                visible = visible.filter(r => matchedSet.has(r.id));
+            }
+
+            const visibleSet = new Set(visible.map(r => r.id));
+            nestCurrentLinks = links.filter(lk => visibleSet.has(lk.from) && visibleSet.has(lk.to));
+
+            visible.sort((a, b) => (b.date !== a.date) ? b.date.localeCompare(a.date) : (b.ts || 0) - (a.ts || 0));
+
+            const cols = { personal: [], agricola: [], cuscatlan: [] };
+            visible.forEach(r => cols[getAccountKey(r)].push(r));
+
+            ['personal', 'agricola', 'cuscatlan'].forEach(colKey => {
+                const container = document.getElementById('nestCol_' + colKey);
+                const countEl = document.getElementById('nestCount_' + colKey);
+                container.innerHTML = '';
+                countEl.textContent = `${cols[colKey].length} movs`;
+
+                if (cols[colKey].length === 0) {
+                    container.innerHTML = `<div style="text-align:center; color:#94a3b8; font-size:0.78rem; padding:24px 8px;">Sin movimientos en este rango</div>`;
+                    return;
+                }
+
+                cols[colKey].forEach(r => {
+                    const isDebo = r.cat === '🫴_debo';
+                    const displayAmt = isDebo ? -(r.debtAmt || 0) : r.amt;
+                    const card = document.createElement('div');
+                    card.className = 'nest-card';
+                    card.dataset.id = r.id;
+                    card.id = `nest_card_${r.id}`;
+
+                    if (r.isMirror) card.style.borderLeftColor = '#6366f1';
+                    else if (displayAmt > 0) card.style.borderLeftColor = 'var(--success)';
+                    else if (r.status === 'paid') card.style.borderLeftColor = '#0ea5e9';
+                    else card.style.borderLeftColor = 'var(--danger)';
+
+                    let badge = '';
+                    if (r.isMirror) badge = '<span class="status-pill" style="background:#e0e7ff;color:#3730a3;">🪞 Espejo</span>';
+                    else if (r.kids && r.kids.length > 0) badge = '<span class="status-pill" style="background:#dbeafe;color:#1d4ed8;">🔄 Pago</span>';
+                    else if (r.amt < 0 || isDebo) badge = r.status === 'paid' ? '<span class="status-pill status-paid">✅</span>' : '<span class="status-pill status-pending">⏳</span>';
+
+                    let nestedHTML = '';
+                    if (Array.isArray(r.kids) && r.kids.length > 0 && !mirrorByParent.has(r.id)) {
+                        nestedHTML = `<div class="nest-children">`;
+                        r.kids.forEach(kId => {
+                            const kid = nestCurrentAllMap.get(kId);
+                            if (!kid) return;
+                            const kidTotal = kid.cat === '🫴_debo' ? (kid.debtAmt || 0) : (Math.abs(kid.amt) / (kid.total_cuotas || 1));
+                            const applied = (r.kidAmounts && r.kidAmounts[kId] !== undefined) ? r.kidAmounts[kId] : kidTotal;
+                            const isPartial = applied < kidTotal - 0.005;
+                            nestedHTML += `<div class="nest-child-row ${isPartial ? 'partial' : ''}">
+                                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">↳ ${kid.desc}</span>
+                                <b style="white-space:nowrap; color:${isPartial ? '#b45309' : '#047857'};">$${applied.toFixed(2)}</b>
+                            </div>`;
+                        });
+                        nestedHTML += `</div>`;
+                    } else if (mirrorByParent.has(r.id)) {
+                        const m = nestCurrentAllMap.get(mirrorByParent.get(r.id));
+                        if (m) {
+                            nestedHTML = `<div class="nest-children">
+                                <div class="nest-child-row" style="border-left-color:#6366f1; background:#eef2ff;">
+                                    <span>➔ Transfiere a ${getAccName(getAccountKey(m))}</span>
+                                    <b style="color:#4338ca;">$${Math.abs(m.amt).toFixed(2)}</b>
+                                </div>
+                            </div>`;
+                        }
+                    }
+
+                    const incoming = nestCurrentLinks.filter(lk => lk.to === r.id && lk.type !== 'mirror');
+                    let parentTagHTML = '';
+                    if (incoming.length > 0) {
+                        const totalCubierto = incoming.reduce((s, lk) => s + lk.amt, 0);
+                        parentTagHTML = `<div class="nest-parent-tag">← Cancelado con $${totalCubierto.toFixed(2)} (${incoming.length} pago${incoming.length>1?'s':''})</div>`;
+                    }
+
+                    card.innerHTML = `
+                        <div class="nest-card-top">
+                            <div style="min-width:0; flex:1;">
+                                <div class="nest-card-title">${r.desc}</div>
+                                <div class="nest-card-meta">${r.date} · ${r.cat.replace(/_/g, ' ')} ${badge}</div>
+                            </div>
+                            <div style="text-align:right; flex-shrink:0;">
+                                <div class="nest-card-amt" style="color:${displayAmt>0?'var(--success)':'var(--danger)'}">${displayAmt>0?'+':''}$${Math.abs(displayAmt).toFixed(2)}</div>
+                                <button class="nest-info-btn" title="Ver detalle" onclick="event.stopPropagation(); showDetail(${r.id});">ℹ️</button>
+                            </div>
+                        </div>
+                        ${nestedHTML}
+                        ${parentTagHTML}
+                    `;
+
+                    card.onclick = () => toggleNestFocus(r.id);
+                    container.appendChild(card);
+                });
+            });
+
+            requestAnimationFrame(() => {
+                drawNestConnections();
+                applyNestFocusVisuals();
+            });
+        };
+    }
+
+    function getConnectedCluster(startId) {
+        const visited = new Set([startId]);
+        const queue = [startId];
+        while (queue.length > 0) {
+            const curr = queue.shift();
+            nestCurrentLinks.forEach(lk => {
+                if (lk.from === curr && !visited.has(lk.to)) { visited.add(lk.to); queue.push(lk.to); }
+                if (lk.to === curr && !visited.has(lk.from)) { visited.add(lk.from); queue.push(lk.from); }
+            });
+        }
+        return visited;
+    }
+
+    function applyNestFocusVisuals() {
+        const banner = document.getElementById('nestFocusBanner');
+        const bannerText = document.getElementById('nestFocusText');
+        const cards = document.querySelectorAll('.nest-card');
+
+        if (!nestFocusedId) {
+            banner.classList.add('hidden');
+            cards.forEach(c => c.classList.remove('is-dimmed', 'is-focused', 'is-linked'));
+            drawNestConnections(null);
+            return;
+        }
+
+        const cluster = getConnectedCluster(nestFocusedId);
+        const focusedObj = nestCurrentAllMap.get(nestFocusedId);
+        banner.classList.remove('hidden');
+        bannerText.innerHTML = `<b>Cadena de cruce:</b> "${focusedObj ? focusedObj.desc : ''}" — <b>${cluster.size}</b> transacción(es) vinculada(s).`;
+
+        cards.forEach(c => {
+            const cid = Number(c.dataset.id);
+            c.classList.remove('is-dimmed', 'is-focused', 'is-linked');
+            if (cid === nestFocusedId) c.classList.add('is-focused');
+            else if (cluster.has(cid)) c.classList.add('is-linked');
+            else c.classList.add('is-dimmed');
+        });
+
+        drawNestConnections(cluster);
+    }
+
+    function drawNestConnections(activeCluster = null) {
+        const svg = document.getElementById('nestSvg');
+        const board = document.getElementById('nestBoardInner');
+        if (!svg || !board) return;
+
+        const boardRect = board.getBoundingClientRect();
+        svg.setAttribute('width', board.scrollWidth);
+        svg.setAttribute('height', board.scrollHeight);
+
+        let pathsHTML = `
+            <defs>
+                <marker id="arr-paid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+                </marker>
+                <marker id="arr-partial" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+                </marker>
+                <marker id="arr-mirror" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1"/>
+                </marker>
+            </defs>`;
+
+        nestCurrentLinks.forEach(lk => {
+            const elA = document.getElementById(`nest_card_${lk.from}`);
+            const elB = document.getElementById(`nest_card_${lk.to}`);
+            if (!elA || !elB) return;
+
+            const rA = elA.getBoundingClientRect();
+            const rB = elB.getBoundingClientRect();
+
+            const aLeft = rA.left - boardRect.left;
+            const aRight = rA.right - boardRect.left;
+            const aY = rA.top - boardRect.top + rA.height / 2;
+
+            const bLeft = rB.left - boardRect.left;
+            const bRight = rB.right - boardRect.left;
+            const bY = rB.top - boardRect.top + rB.height / 2;
+
+            let dPath = '';
+            const sameCol = Math.abs(aLeft - bLeft) < 30;
+
+            if (sameCol) {
+                const xEdge = aLeft;
+                const offset = Math.min(26, Math.max(14, Math.abs(bY - aY) * 0.12));
+                dPath = `M ${xEdge} ${aY} C ${xEdge - offset} ${aY}, ${xEdge - offset} ${bY}, ${xEdge} ${bY}`;
+            } else if (aLeft < bLeft) {
+                const dx = Math.max(30, (bLeft - aRight) * 0.55);
+                dPath = `M ${aRight} ${aY} C ${aRight + dx} ${aY}, ${bLeft - dx} ${bY}, ${bLeft} ${bY}`;
+            } else {
+                const dx = Math.max(30, (aLeft - bRight) * 0.55);
+                dPath = `M ${aLeft} ${aY} C ${aLeft - dx} ${aY}, ${bRight + dx} ${bY}, ${bRight} ${bY}`;
+            }
+
+            const color = lk.type === 'mirror' ? '#6366f1' : (lk.type === 'partial' ? '#f59e0b' : '#10b981');
+            const marker = lk.type === 'mirror' ? 'url(#arr-mirror)' : (lk.type === 'partial' ? 'url(#arr-partial)' : 'url(#arr-paid)');
+            const dash = lk.type === 'partial' ? '5,4' : (lk.type === 'mirror' ? '2,0' : 'none');
+
+            const isHighlighted = !activeCluster || (activeCluster.has(lk.from) && activeCluster.has(lk.to));
+            const opacity = activeCluster ? (isHighlighted ? 0.95 : 0.08) : 0.65;
+            const strokeW = (activeCluster && isHighlighted) ? 2.8 : 2;
+
+            pathsHTML += `<path d="${dPath}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-dasharray="${dash}" stroke-opacity="${opacity}" marker-end="${marker}" stroke-linecap="round"/>`;
+        });
+
+        svg.innerHTML = pathsHTML;
+    }
+
+    window.addEventListener('resize', () => {
+        if (document.getElementById('tab-anidado').classList.contains('active')) {
+            drawNestConnections(nestFocusedId ? getConnectedCluster(nestFocusedId) : null);
+        }
+    });
+
+    /* ================= DETALLE, EDICIÓN Y ELIMINACIÓN ================= */
     async function showDetail(id) {
         const tx = db.transaction("trans","readonly").objectStore("trans");
         const all = await new Promise(res => { tx.getAll().onsuccess = (ev) => res(ev.target.result); });
@@ -742,9 +1621,9 @@ function applyCon() {
         const modal = document.getElementById('modalGeneric');
         const content = document.getElementById('modalContent');
         const dispAmt = r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt);
-        let html = `<h3>Detalles</h3><p><b>Cuenta:</b> ${r.acc.toUpperCase()} (${(r.subAcc||'agricola').toUpperCase()})</p><p><b>Fecha:</b> ${r.date}</p><p><b>Descripción:</b> ${r.desc}</p><p><b>Monto:</b> $${dispAmt.toFixed(2)}${r.cat === '🫴_debo' ? ' <small style="color:#991b1b;">(deuda — no afecta saldo)</small>' : ''}</p>`;
+        let html = `<h3>Detalles</h3><p><b>Cuenta:</b> ${getAccName(getAccountKey(r))}</p><p><b>Fecha:</b> ${r.date}</p><p><b>Descripción:</b> ${r.desc}</p><p><b>Monto:</b> $${dispAmt.toFixed(2)}${r.cat === '🫴_debo' ? ' <small style="color:#991b1b;">(deuda — no afecta saldo)</small>' : ''}</p>`;
         if (r.originAcc) {
-            html += `<p style="font-size:0.8rem;color:#1d4ed8;"><b>💱 Pago realizado desde:</b> Cuenta ${r.originAcc === 'personal' ? 'Personal' : 'Corriente'}</p>`;
+            html += `<p style="font-size:0.8rem;color:#1d4ed8;"><b>💱 Pago realizado desde:</b> Cuenta ${r.originAcc === 'personal' ? getAccName('personal') : 'Corriente'}</p>`;
         }
         if (r.amt < 0 || r.cat === '🫴_debo') {
             if (r.status === 'paid') {
@@ -758,19 +1637,18 @@ function applyCon() {
                 html += `<p style="font-size:0.8rem;color:#991b1b;"><b>⏳ Pendiente de pago.</b></p>`;
             }
         }
-        // --- Bitácora: cada abono aplicado a este ítem, con su fecha ---
         if (Array.isArray(r.historialPagos) && r.historialPagos.length > 0) {
             html += `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin:8px 0;">
                 <small style="font-weight:700;color:#64748b;">🗓️ Bitácora de abonos</small>`;
             r.historialPagos.forEach(p => {
-                html += `<div style="font-size:0.78rem;border-top:1px solid #eee;padding:4px 0;">${p.date} — $${p.monto.toFixed(2)} <span style="color:#94a3b8;">(desde ${p.acc === 'personal' ? 'Personal' : 'Corriente'} — "${p.desc}")</span></div>`;
+                html += `<div style="font-size:0.78rem;border-top:1px solid #eee;padding:4px 0;">${p.date} — $${p.monto.toFixed(2)} <span style="color:#94a3b8;">(desde ${p.acc === 'personal' ? getAccName('personal') : 'Corriente'} — "${p.desc}")</span></div>`;
             });
             html += `</div>`;
         }
         html += `<hr>`;
         const parents = all.filter(p => p.kids && p.kids.includes(Number(id)));
         parents.forEach(parent => {
-            html += `<div style="background:#dcfce7; padding:10px; border-radius:10px; margin-bottom:10px; border:1px solid #10b981;"><small>Liquidado por (${parent.date}):</small><br><b>${parent.desc}</b> <small style="color:#64748b;">[${parent.acc.toUpperCase()}]</small></div>`;
+            html += `<div style="background:#dcfce7; padding:10px; border-radius:10px; margin-bottom:10px; border:1px solid #10b981;"><small>Liquidado por (${parent.date}):</small><br><b>${parent.desc}</b> <small style="color:#64748b;">[${getAccName(getAccountKey(parent))}]</small></div>`;
         });
         if(r.kids && r.kids.length > 0) {
             html += `<h4>Liquidó a:</h4>`;
@@ -798,8 +1676,8 @@ function applyCon() {
                 <div class="form-group"><label>Descripción</label><input type="text" id="ed_desc" class="input-ctrl" value="${r.desc}"></div>
                 <div class="form-group"><label>Monto</label><input type="number" id="ed_amt" class="input-ctrl" inputmode="decimal" value="${dispAmt}"></div>
                 <button onclick="saveEdit(${r.id})" class="btn-save">Guardar</button>
-                <button onclick="deleteReg(${r.id})" style="width:100%; color:red; margin-top:10px; background:none; border:none;">🗑️ Eliminar</button>
-                <button onclick="closeModal()" style="width:100%; margin-top:10px; border:none; background:none;">Cancelar</button>`;
+                <button onclick="deleteReg(${r.id})" style="width:100%; color:red; margin-top:10px; background:none; border:none; cursor:pointer;">🗑️ Eliminar</button>
+                <button onclick="closeModal()" style="width:100%; margin-top:10px; border:none; background:none; cursor:pointer;">Cancelar</button>`;
             document.getElementById('modalGeneric').classList.add('show');
         };
     }
@@ -813,13 +1691,15 @@ function applyCon() {
             if (r.cat === '🫴_debo') { r.debtAmt = nAmt; r.amt = 0; }
             else { r.amt = r.amt < 0 ? -nAmt : nAmt; }
             st.put(r);
-            tx.oncomplete = () => { closeModal(); render(); refresh(); };
+            tx.oncomplete = () => {
+                closeModal();
+                render();
+                refresh();
+                if (document.getElementById('tab-anidado').classList.contains('active')) renderAnidado();
+            };
         };
     }
 
-    // Revierte, uno por uno, los ítems que un registro de pago (padre) liquidó al guardarse,
-    // devolviéndolos a estado "pendiente" y restando el abono que ese pago les había aplicado.
-    // Se usa al borrar el pago, para que las cuentas dejen de creer que siguen liquidadas.
     function revertirHijos(entry) {
         return new Promise((resolve) => {
             if (!entry || !entry.kids || entry.kids.length === 0) return resolve();
@@ -832,7 +1712,6 @@ function applyCon() {
                     if (res) {
                         const montoAplicado = (entry.kidAmounts && entry.kidAmounts[kId] !== undefined) ? entry.kidAmounts[kId] : 0;
                         if (res.cat === '📅_cuotas') {
-                            // Este pago había avanzado una cuota; se retrocede.
                             if (res.cuotas_pagadas > 0) res.cuotas_pagadas--;
                             res.abonado = 0;
                             res.status = 'pending';
@@ -842,8 +1721,6 @@ function applyCon() {
                             res.status = 'pending';
                         }
 
-                        // Quita de la bitácora el abono que corresponde a este pago borrado,
-                        // y recalcula la última fecha de pago a partir de lo que quede.
                         if (Array.isArray(res.historialPagos)) {
                             const idx = res.historialPagos.findIndex(p =>
                                 p.date === entry.date && p.desc === entry.desc && Math.abs(p.monto - montoAplicado) < 0.005);
@@ -855,7 +1732,7 @@ function applyCon() {
                         } else {
                             delete res.lastPaymentDate; delete res.lastPaymentTs;
                         }
-                        delete res.paidDate; delete res.paidTs; // ya no está liquidado por completo
+                        delete res.paidDate; delete res.paidTs;
 
                         st.put(res);
                     }
@@ -880,6 +1757,7 @@ function applyCon() {
                 closeModal();
                 render();
                 refresh();
+                if (document.getElementById('tab-anidado').classList.contains('active')) renderAnidado();
                 if (document.getElementById('tab-whatsapp').classList.contains('active')) waRender();
             };
         };
@@ -892,13 +1770,7 @@ function applyCon() {
         };
     }
 
-    // ---- Utilidades para mostrar emojis en el PDF ----
-    // jsPDF usa fuentes vectoriales (Helvetica) que NO tienen glifos de emoji,
-    // por eso salían caracteres corruptos ("Ø=ÞÒ", etc). La solución sin
-    // necesidad de librerías extra: dibujamos el emoji en un <canvas> oculto
-    // (el navegador ya sabe pintar emojis a color con su fuente nativa:
-    // Apple Color Emoji / Segoe UI Emoji / Noto Color Emoji) y lo insertamos
-    // en el PDF como imagen PNG en vez de como texto.
+    /* ================= EXPORTAR AUDITORÍA PDF ================= */
     const _emojiImgCache = {};
     function emojiToPNG(emoji, px = 96) {
         if (!emoji) return null;
@@ -917,8 +1789,7 @@ function applyCon() {
             return url;
         } catch (err) { return null; }
     }
-    // Las categorías se guardan como "emoji_palabra_palabra" (ver handleCat, etc.)
-    // Esta función separa el emoji del texto para poder renderizarlos por separado.
+
     function splitCatEmoji(catStr) {
         if (!catStr) return { emoji: null, label: '' };
         const idx = catStr.indexOf('_');
@@ -927,7 +1798,7 @@ function applyCon() {
         }
         return { emoji: null, label: catStr };
     }
-    // Dibuja un emoji como imagen dentro de una celda de autoTable, alineado verticalmente al centro
+
     function drawCellEmoji(doc, cell, emoji, size = 4.2) {
         const img = emojiToPNG(emoji);
         if (!img) return;
@@ -938,37 +1809,33 @@ function applyCon() {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-        const start = document.getElementById('filter_start').value;
-        const end   = document.getElementById('filter_end').value;
+        const start = filterStartDate;
+        const end   = filterEndDate;
+        const searchQ = (document.getElementById('regSearch')?.value || '').trim();
 
-        // ---- Obtener datos ----
         const all = await new Promise(res => {
             db.transaction("trans","readonly").objectStore("trans").getAll().onsuccess = e => res(e.target.result);
         });
 
-        let data = all.filter(r =>
-            r.acc === curAcc &&
-            (curAcc === 'personal' ? true : (r.subAcc === curSub || (!r.subAcc && curSub === 'agricola')))
-        );
+        let data = filterByRegAcc(all);
         if (start || end) data = data.filter(r => (!start || r.date >= start) && (!end || r.date <= end));
+        if (searchQ) data = data.filter(r => matchesSearch(r, searchQ));
+
         const sorted = [...data].sort((a,b) => a.date.localeCompare(b.date) || a.ts - b.ts);
 
-        // ---- Métricas ----
         const ingresos  = sorted.filter(r => r.amt > 0).reduce((s,r) => s + r.amt, 0);
         const gastos    = sorted.filter(r => r.amt < 0).reduce((s,r) => s + Math.abs(r.amt), 0);
         const neto      = ingresos - gastos;
         const pendientes = sorted.filter(r => (r.amt < 0 || r.cat === '🫴_debo') && r.status === 'pending');
 
-        // Categorías agrupadas
         const catMap = {};
         sorted.forEach(r => {
-            const key = r.cat; // se mantiene el emoji original; se separa al momento de renderizar
+            const key = r.cat;
             if (!catMap[key]) catMap[key] = { ing: 0, gas: 0, count: 0 };
             if (r.amt > 0) catMap[key].ing += r.amt; else catMap[key].gas += Math.abs(r.amt);
             catMap[key].count++;
         });
 
-        // ---- Colores base ----
         const AZUL    = [37, 99, 235];
         const OSCURO  = [30, 41, 59];
         const VERDE   = [16, 185, 129];
@@ -979,7 +1846,6 @@ function applyCon() {
         const pageW = 210, mar = 14;
         let y = 0;
 
-        // ======== ENCABEZADO ========
         doc.setFillColor(...AZUL);
         doc.rect(0, 0, pageW, 42, 'F');
 
@@ -990,24 +1856,27 @@ function applyCon() {
 
         doc.setFontSize(9);
         doc.setFont('helvetica','normal');
-        const accLabel = curAcc === 'personal' ? 'Cuenta Personal' : `Cuenta Corriente - ${curSub.toUpperCase()}`;
-        doc.text(accLabel, mar, 24);
+        const accLabels = {
+            all: `Consolidado — ${getAccName('personal')} + ${getAccName('agricola')} + ${getAccName('cuscatlan')}`,
+            personal: `Cuenta ${getAccName('personal')}`,
+            agricola: `Cuenta ${getAccName('agricola')}`,
+            cuscatlan: `Cuenta ${getAccName('cuscatlan')}`
+        };
+        doc.text(accLabels[regAccFilter] || 'Consolidado', mar, 24);
 
         const periodoLabel = (start || end)
             ? `Periodo: ${start || '---'}  al  ${end || '---'}`
             : 'Periodo: Todos los registros';
-        doc.text(periodoLabel, mar, 30);
+        doc.text(periodoLabel + (searchQ ? `  |  Filtro: "${searchQ}"` : ''), mar, 30);
 
         const generado = new Date().toLocaleString('es-SV', { dateStyle:'long', timeStyle:'short' });
         doc.text(`Generado: ${generado}`, mar, 36);
 
-        // Numero de pagina en header
         doc.setFont('helvetica','bold');
         doc.text('Finanzas Daniel Pro', pageW - mar, 16, { align:'right' });
 
         y = 50;
 
-        // ======== TARJETAS DE RESUMEN ========
         const cardW = (pageW - mar*2 - 8) / 3;
         const cards = [
             { label:'INGRESOS', value: ingresos, color: VERDE },
@@ -1030,7 +1899,6 @@ function applyCon() {
             doc.text(`${sign}$${Math.abs(c.value).toFixed(2)}`, x + 6, y + 17);
         });
 
-        // Tarjeta extra: transacciones
         y += 28;
         doc.setFillColor(...GRIS_BG);
         doc.roundedRect(mar, y, pageW - mar*2, 12, 3, 3, 'F');
@@ -1040,7 +1908,6 @@ function applyCon() {
         doc.text(`Total registros: ${sorted.length}   |   Pendientes: ${pendientes.length}   |   % Gasto sobre ingreso: ${pctGasto}%`, mar + 4, y + 8);
         y += 18;
 
-        // ======== RESUMEN POR CATEGORÍA ========
         doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...OSCURO);
         doc.text('Resumen por Categoria', mar, y); y += 4;
 
@@ -1086,9 +1953,6 @@ function applyCon() {
         });
 
         y = doc.lastAutoTable.finalY + 10;
-
-        // ======== DETALLE DE TRANSACCIONES ========
-        // Nueva pagina si queda poco espacio
         if (y > 220) { doc.addPage(); y = 20; }
 
         doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...OSCURO);
@@ -1100,11 +1964,12 @@ function applyCon() {
         [...sorted].reverse().forEach(r => {
             const statusIcon = r.amt < 0 ? (r.status === 'paid' ? 'Pagado' : 'Pendiente') : '';
             const cuotaLabel = r.cat === '📅_cuotas' ? ` (${r.cuotas_pagadas}/${r.total_cuotas})` : (r.cat === '🫴_debo' ? ` (Debo: $${(r.debtAmt||0).toFixed(2)})` : '');
+            const accPrefix = regAccFilter === 'all' ? `[${getAccName(getAccountKey(r)).substring(0, 4).toUpperCase()}] ` : '';
             const { emoji, label } = splitCatEmoji(r.cat);
             txCatEmojis.push(emoji);
             txRows.push([
                 r.date,
-                (r.desc + cuotaLabel).substring(0, 38),
+                (accPrefix + r.desc + cuotaLabel).substring(0, 38),
                 label.substring(0, 20),
                 r.amt > 0 ? `+$${r.amt.toFixed(2)}` : '',
                 r.amt < 0 ? `-$${Math.abs(r.amt).toFixed(2)}` : '',
@@ -1152,7 +2017,6 @@ function applyCon() {
 
         y = doc.lastAutoTable.finalY + 10;
 
-        // ======== SECCIÓN DE PENDIENTES ========
         if (pendientes.length > 0) {
             if (y > 230) { doc.addPage(); y = 20; }
             doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...ROJO);
@@ -1165,7 +2029,7 @@ function applyCon() {
                 const saldo = deudaBase - abonado;
                 let vencLabel = '-';
                 if (r.acc === 'corriente') {
-                    const v = getDaysToPay(r.date, r.cuotas_pagadas || 0);
+                    const v = getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc);
                     vencLabel = `${v.label} (${v.days}d)`;
                 }
                 const { emoji, label } = splitCatEmoji(r.cat);
@@ -1209,7 +2073,6 @@ function applyCon() {
             y = doc.lastAutoTable.finalY + 10;
         }
 
-        // ======== OBSERVACIONES DE AUDITORÍA ========
         if (y > 240) { doc.addPage(); y = 20; }
         doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...OSCURO);
         doc.text('Observaciones de Auditoria', mar, y); y += 6;
@@ -1231,14 +2094,12 @@ function applyCon() {
             obs.push({ icon: '✓', text: 'Sin cargos pendientes en el periodo filtrado.', tipo:'ok' });
         }
 
-        // Categoria con mayor gasto
         const topGasto = Object.entries(catMap).sort((a,b)=>b[1].gas-a[1].gas)[0];
         if (topGasto && topGasto[1].gas > 0)
-            obs.push({ icon: '📌', text: `Categoria con mayor gasto: ${topGasto[0]} ($${topGasto[1].gas.toFixed(2)}).`, tipo:'info' });
+            obs.push({ icon: '📌', text: `Categoria con mayor gasto: ${splitCatEmoji(topGasto[0]).label} ($${topGasto[1].gas.toFixed(2)}).`, tipo:'info' });
 
         obs.forEach(o => {
             const color = o.tipo === 'ok' ? VERDE : o.tipo === 'alerta' ? ROJO : AZUL;
-            doc.setFillColor(...color.map(c=>c), 0.1);
             doc.setDrawColor(...color);
             doc.setLineWidth(0.3);
             doc.roundedRect(mar, y, pageW - mar*2, 10, 2, 2, 'S');
@@ -1251,7 +2112,6 @@ function applyCon() {
             y += 13;
         });
 
-        // ======== PIE DE PÁGINA en todas las páginas ========
         const pageCount = doc.internal.getNumberOfPages();
         for (let p = 1; p <= pageCount; p++) {
             doc.setPage(p);
@@ -1262,8 +2122,7 @@ function applyCon() {
             doc.text(`Pagina ${p} de ${pageCount}`, pageW - mar, 294, { align:'right' });
         }
 
-        // Guardar
-        const fname = `auditoria_${curAcc}_${start||'inicio'}_${end||'fin'}.pdf`;
+        const fname = `auditoria_${regAccFilter}_${start||'inicio'}_${end||'fin'}.pdf`;
         doc.save(fname);
     }
 
@@ -1279,7 +2138,7 @@ function applyCon() {
         waAcc = acc;
         document.getElementById('waBtnP').classList.toggle('active', acc === 'personal');
         document.getElementById('waBtnC').classList.toggle('active', acc === 'corriente');
-        document.getElementById('waLabelAcc').innerText = acc === 'personal' ? 'Personal' : 'Corriente';
+        document.getElementById('waLabelAcc').innerText = acc === 'personal' ? getAccName('personal') : 'Corriente';
         waRender();
     }
 
@@ -1290,7 +2149,6 @@ function applyCon() {
             const ahora = new Date();
             const mesActual = ahora.getMonth(), anioActual = ahora.getFullYear();
 
-            // --- Consumo del mes para la cuenta seleccionada ---
             const dataMes = fullData.filter(r => {
                 const f = new Date(r.date);
                 return r.acc === waAcc && f.getUTCMonth() === mesActual && f.getUTCFullYear() === anioActual;
@@ -1302,7 +2160,7 @@ function applyCon() {
             dataMes.forEach(r => {
                 const isIncome = incomeRules.some(rule => r.cat.includes(rule)) && r.cat !== '💳_pago_tarjeta';
                 if (isIncome) totalIngresos += Math.abs(r.amt);
-                else if (r.cat !== '🫴_debo') { // una deuda registrada no es "gasto" del mes hasta que se paga
+                else if (r.cat !== '🫴_debo') {
                     const monto = Math.abs(r.amt);
                     totalGastos += monto;
                     const catNombre = r.cat.split('_')[1] || r.cat;
@@ -1314,13 +2172,10 @@ function applyCon() {
             document.getElementById('waConsumo').innerText = `$${totalGastos.toFixed(2)}`;
             waUpdateChart(categoriasGastos);
 
-            // --- Checklist unificado: Personal (Préstamos + Debo) + Corriente ---
             const pendientesGlobales = fullData.filter(r => {
                 if (r.status !== 'pending') return false;
                 if (r.cat !== '🫴_debo' && r.amt >= 0) return false;
-
                 if (r.acc === 'personal') return r.cat === '🏦_prestamo' || r.cat === '🫴_debo';
-
                 const catC = ['🛒_dia_a_dia', '📉_pasivo', '🍕_recreacion', '📅_cuotas'];
                 return catC.some(tc => r.cat.includes(tc));
             });
@@ -1379,7 +2234,6 @@ function applyCon() {
         waActualizarSumaTotal();
     }
 
-    // Quita todas las marcas de "Cobros Pendientes" sin necesidad de recargar la página.
     function waResetSeleccion() {
         if (waSeleccionados.length === 0) return;
         if (!confirm("¿Quitar la selección de cobros marcados?")) return;
@@ -1396,7 +2250,7 @@ function applyCon() {
             db.transaction("trans", "readonly").objectStore("trans").get(id).onsuccess = (e) => {
                 const item = e.target.result;
                 if (!item) return;
-                waSeleccionados.push({ id: id, desc: item.desc, cat: item.cat, saldoEditado: saldo.toFixed(2), acc: item.acc, date: item.date });
+                waSeleccionados.push({ id: id, desc: item.desc, cat: item.cat, saldoEditado: saldo.toFixed(2), acc: item.acc });
                 waRender();
             };
         }
@@ -1436,7 +2290,7 @@ function applyCon() {
             const d = s.desc.toLowerCase();
             for (let k in waEmojiMap) if (d.includes(k)) { emoji = waEmojiMap[k]; break; }
             const cuenta = s.acc === 'personal' ? "(P)" : "(C)";
-            msg += `${emoji} *${s.desc.trim()}* ${cuenta}: $${s.saldoEditado} (📅 ${s.date})\n`;
+            msg += `${emoji} *${s.desc.trim()}* ${cuenta}: $${s.saldoEditado}\n`;
         });
         const total = waSeleccionados.reduce((acc, s) => acc + parseFloat(s.saldoEditado), 0);
         msg += `\n━━━━━━━━━━━━━━━━━━\n💰 *TOTAL: $${total.toFixed(2)}*`;
