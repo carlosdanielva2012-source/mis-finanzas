@@ -7,6 +7,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
         :root {
             --primary-p: #2563eb; 
@@ -85,6 +86,7 @@
         .acc-badge { font-size: 0.62rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.3px; display: inline-block; margin-right: 4px; vertical-align: middle; }
         .acc-badge.personal { background: #dbeafe; color: #1d4ed8; }
         .acc-badge.agricola { background: #fef9c3; color: #854d0e; }
+        .acc-badge.ahorro { background: #dcfce7; color: #166534; }
         .acc-badge.cuscatlan { background: #ede9fe; color: #6d28d9; }
 
         /* --- Buscador Activo --- */
@@ -225,6 +227,32 @@
         </div>
     </div>
 
+    <!-- ==================== AHORRO ==================== -->
+    <div id="tab-ahorro" class="tab-content">
+        <div class="main-card">
+            <span>Cuenta Ahorro</span>
+            <h1 id="ahSaldo">$0.00</h1>
+            <div class="pill">Entradas del mes: <b id="ahMesIn">$0.00</b></div><br>
+            <div class="pill">Salidas del mes: <b id="ahMesOut">$0.00</b></div>
+        </div>
+        <button id="ahMigrar" class="btn-save hidden" style="margin-bottom:14px;" onclick="ahMigrarAnteriores()"></button>
+        <div class="form-card">
+            <div class="form-group"><label class="form-label">Movimiento</label><select id="ah_tipo" class="input-ctrl" onchange="ahTipoChange(); if (this.value === 'pago') ahPendChange();">
+                <option value="entrada">📥 Entrada</option><option value="gasto">📤 Salida / gasto</option><option value="pago">💳 Pagar un pendiente</option><option value="retiro">↩️ Pasar a Personal</option>
+            </select></div>
+            <div id="ahGrpPend" class="form-group hidden"><label class="form-label">Pendiente</label><select id="ah_pend" class="input-ctrl" onchange="ahPendChange()"></select></div>
+            <div id="ahGrpCat" class="form-group hidden"><label class="form-label">Categoría</label><select id="ah_cat" class="input-ctrl">
+                <option value="🛒_dia_a_dia">🛒 Día a Día</option><option value="📉_pasivo">📉 Pasivo</option><option value="🍕_recreacion">🍕 Recreación</option><option value="📦_otros">📦 Otros</option>
+            </select></div>
+            <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="ah_date" class="input-ctrl"></div>
+            <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="ah_desc" class="input-ctrl" placeholder="Descripción"></div>
+            <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amtAh" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this)"></div>
+            <button class="btn-save" onclick="ahSave()">Guardar movimiento</button>
+        </div>
+        <h2>Movimientos</h2>
+        <div id="ahList"></div>
+    </div>
+
     <!-- ==================== REGISTROS ==================== -->
     <div id="tab-registros" class="tab-content">
         <div class="reg-header-row">
@@ -236,6 +264,7 @@
             <div class="reg-acc-pills">
                 <button class="reg-acc-pill active" id="regAcc_all" onclick="setRegAccFilter('all')">🌐 Todas</button>
                 <button class="reg-acc-pill" id="regAcc_personal" onclick="setRegAccFilter('personal')">👤 Personal</button>
+                <button class="reg-acc-pill" id="regAcc_ahorro" onclick="setRegAccFilter('ahorro')">🐷 Ahorro</button>
                 <button class="reg-acc-pill" id="regAcc_agricola" onclick="setRegAccFilter('agricola')">🏦 Agrícola</button>
                 <button class="reg-acc-pill" id="regAcc_cuscatlan" onclick="setRegAccFilter('cuscatlan')">💳 Cuscatlán</button>
             </div>
@@ -245,6 +274,12 @@
                 <button onclick="document.getElementById('fileInput').click()" style="flex:1; padding: 8px; border-radius: 10px; border: 1px solid #e2e8f0; background:#f8fafc; font-weight:600; color:#475569; cursor:pointer;">📥 Importar</button>
                 <input type="file" id="fileInput" class="hidden" accept=".json" onchange="importData(event)">
             </div>
+
+            <div style="display: flex; gap: 10px; margin-bottom: 4px;">
+                <button onclick="gsUpload()" style="flex:1; padding: 8px; border-radius: 10px; border: 1px solid #bbf7d0; background:#f0fdf4; font-weight:600; color:#166534; cursor:pointer;">☁️⬆️ Subir a Sheets</button>
+                <button onclick="gsDownload()" style="flex:1; padding: 8px; border-radius: 10px; border: 1px solid #bbf7d0; background:#f0fdf4; font-weight:600; color:#166534; cursor:pointer;">☁️⬇️ Bajar de Sheets</button>
+            </div>
+            <div id="gsStatus" style="font-size:0.72rem; color:#64748b; text-align:center; margin-bottom:10px;"></div>
 
             <div class="search-box">
                 <span class="search-icon">🔍</span>
@@ -401,6 +436,7 @@
 
 <nav class="tab-bar">
     <button class="tab-item active" onclick="nav('inicio', this)">🏠<span>Inicio</span></button>
+    <button class="tab-item" onclick="nav('ahorro', this)">🐷<span>Ahorro</span></button>
     <button class="tab-item" onclick="nav('registros', this)">📋<span>Registros</span></button>
     <button class="tab-item" onclick="nav('anidado', this)">🔗<span>Anidado</span></button>
     <button class="tab-item" onclick="nav('whatsapp', this)">📲<span>WhatsApp</span></button>
@@ -446,6 +482,7 @@
     // --- Configuración persistente de nombres, fechas y límites por cuenta ---
     const defaultAccountSettings = {
         personal: { name: 'Personal' },
+        ahorro: { name: 'Ahorro' },
         agricola: { name: 'Agrícola', cutDay: 9, payDay: 6, limit: 400 },
         cuscatlan: { name: 'Cuscatlán', cutDay: 9, payDay: 6, limit: 810 }
     };
@@ -454,6 +491,7 @@
         try { saved = JSON.parse(localStorage.getItem('finDanielSettings') || '{}') || {}; } catch (e) {}
         return {
             personal: { ...defaultAccountSettings.personal, ...(saved.personal || {}) },
+            ahorro: { ...defaultAccountSettings.ahorro, ...(saved.ahorro || {}) },
             agricola: { ...defaultAccountSettings.agricola, ...(saved.agricola || {}) },
             cuscatlan: { ...defaultAccountSettings.cuscatlan, ...(saved.cuscatlan || {}) }
         };
@@ -537,6 +575,7 @@
 
     function getAccountKey(r) {
         if (r.acc === 'personal') return 'personal';
+        if (r.acc === 'ahorro') return 'ahorro';
         return (r.subAcc === 'cuscatlan') ? 'cuscatlan' : 'agricola';
     }
 
@@ -587,6 +626,7 @@
         document.getElementById('tab-' + id).classList.add('active');
         b.classList.add('active');
         document.getElementById('appContainer').classList.toggle('wide-mode', id === 'anidado');
+        if (id === 'ahorro') renderAhorro();
         if (id === 'registros') render();
         if (id === 'anidado') renderAnidado();
         if (id === 'whatsapp') waRender();
@@ -682,7 +722,7 @@
     function updateCats() {
         const s = document.getElementById('f_cat'); s.innerHTML = '';
         const c = curAcc === 'personal' ? 
-            [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'💰_ahorro',t:'💰 Ahorro'},{v:'💵_quincena',t:'💵 Quincena'},{v:'🏦_prestamo',t:'🏦 Préstamo (me deben)'},{v:'🫴_debo',t:'🫴 Debo (yo debo)'},{v:'🤑_pago_prestamo',t:'🤑 Pago Préstamo'},{v:'💳_pago_tarjeta',t:'💳 Pago Tarjeta'}] :
+            [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'💰_ahorro',t:'💰 Pasar a Ahorro'},{v:'💵_quincena',t:'💵 Quincena'},{v:'🏦_prestamo',t:'🏦 Préstamo (me deben)'},{v:'🫴_debo',t:'🫴 Debo (yo debo)'},{v:'🤑_pago_prestamo',t:'🤑 Pago Préstamo'},{v:'💳_pago_tarjeta',t:'💳 Pago Tarjeta'}] :
             [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'📅_cuotas',t:'📅 Cuotas'},{v:'💳_pago',t:'💳 Pago'}];
         c.forEach(x => { let o = document.createElement('option'); o.value = x.v; o.innerText = x.t; s.appendChild(o); });
     }
@@ -838,6 +878,16 @@
         else initialStatus = 'paid';
 
         const nowTs = Date.now();
+
+        if (curAcc === 'personal' && ca === CAT_A_AHORRO) {
+            if (!(am > 0)) return alert('El monto debe ser mayor a cero.');
+            const transferId = nuevoTransferId();
+            const base = { date:d, desc:de, cat:ca, status:'paid', kids:[], kidAmounts:{}, transferId };
+            st.add({ ...base, amt:-am, acc:'personal', ts:nowTs });
+            st.add({ ...base, amt:am, acc:'ahorro', ts:nowTs + 1 });
+            tx.oncomplete = () => { resetUI(); refresh(); };
+            return;
+        }
         const entry = { date:d, desc:de, cat:ca, amt:finalAmt, acc:curAcc, subAcc: curSub, status: initialStatus,
             kids: conciliationActive ? [...selIds] : [], kidAmounts: conciliationActive ? {...selAmounts} : {}, ts:nowTs };
         if (ca === '📅_cuotas') { entry.total_cuotas = parseInt(document.getElementById('f_cuotas').value) || 1; entry.cuotas_pagadas = 0; }
@@ -911,7 +961,7 @@
                 else if(r.acc==='corriente' && (r.subAcc === curSub || (!r.subAcc && curSub === 'agricola'))) sC += r.amt; 
 
                 const fechaReg = new Date(r.date);
-                if(r.acc === 'personal' && r.amt < 0 && fechaReg >= hace7Dias) gastos7Dias += Math.abs(r.amt);
+                if(r.acc === 'personal' && r.amt < 0 && !esTraslado(r) && fechaReg >= hace7Dias) gastos7Dias += Math.abs(r.amt);
             });
 
             const promedioGasto = gastos7Dias / 7;
@@ -939,7 +989,7 @@
     /* ================= FILTROS DE REGISTROS Y CALENDARIO MODERNO (COMPARTIDO) ================= */
     function setRegAccFilter(mode) {
         regAccFilter = mode;
-        ['all', 'personal', 'agricola', 'cuscatlan'].forEach(k => {
+        ['all', 'personal', 'ahorro', 'agricola', 'cuscatlan'].forEach(k => {
             const btn = document.getElementById('regAcc_' + k);
             if (btn) btn.classList.toggle('active', k === mode);
         });
@@ -967,7 +1017,7 @@
         const absAmt = Math.abs(displayAmt);
 
         const accKey = getAccountKey(r);
-        const accText = `${getAccName(accKey)} ${accKey === 'personal' ? 'personal' : 'corriente ' + accKey}`;
+        const accText = `${getAccName(accKey)} ${accKey === 'personal' || accKey === 'ahorro' ? accKey : 'corriente ' + accKey}`;
         const haystack = normalizeText(`${r.desc} ${r.cat.replace(/_/g, ' ')} ${accText} ${r.date}`);
         if (haystack.includes(normQ)) return true;
 
@@ -1200,6 +1250,7 @@
 
     function filterByRegAcc(records) {
         if (regAccFilter === 'all') return records;
+        if (regAccFilter === 'ahorro') return records.filter(r => r.acc === 'ahorro');
         if (regAccFilter === 'personal') return records.filter(r => r.acc === 'personal');
         if (regAccFilter === 'agricola') return records.filter(r => r.acc === 'corriente' && (r.subAcc === 'agricola' || !r.subAcc));
         if (regAccFilter === 'cuscatlan') return records.filter(r => r.acc === 'corriente' && r.subAcc === 'cuscatlan');
@@ -1329,7 +1380,7 @@
         const searchQ = (document.getElementById('nestSearch')?.value || '').trim();
 
         db.transaction("trans", "readonly").objectStore("trans").getAll().onsuccess = (e) => {
-            const all = e.target.result;
+            const all = e.target.result.filter(r => r.acc !== 'ahorro');
             nestCurrentAllMap = new Map(all.map(r => [r.id, r]));
 
             // Saldos totales globales por cuenta
@@ -1627,7 +1678,7 @@
         const dispAmt = r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt);
         let html = `<h3>Detalles</h3><p><b>Cuenta:</b> ${getAccName(getAccountKey(r))}</p><p><b>Fecha:</b> ${r.date}</p><p><b>Descripción:</b> ${r.desc}</p><p><b>Monto:</b> $${dispAmt.toFixed(2)}${r.cat === '🫴_debo' ? ' <small style="color:#991b1b;">(deuda — no afecta saldo)</small>' : ''}</p>`;
         if (r.originAcc) {
-            html += `<p style="font-size:0.8rem;color:#1d4ed8;"><b>💱 Pago realizado desde:</b> Cuenta ${r.originAcc === 'personal' ? getAccName('personal') : 'Corriente'}</p>`;
+            html += `<p style="font-size:0.8rem;color:#1d4ed8;"><b>💱 Pago realizado desde:</b> Cuenta ${r.originAcc === 'corriente' ? 'Corriente' : getAccName(r.originAcc)}</p>`;
         }
         if (r.amt < 0 || r.cat === '🫴_debo') {
             if (r.status === 'paid') {
@@ -1645,7 +1696,7 @@
             html += `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin:8px 0;">
                 <small style="font-weight:700;color:#64748b;">🗓️ Bitácora de abonos</small>`;
             r.historialPagos.forEach(p => {
-                html += `<div style="font-size:0.78rem;border-top:1px solid #eee;padding:4px 0;">${p.date} — $${p.monto.toFixed(2)} <span style="color:#94a3b8;">(desde ${p.acc === 'personal' ? getAccName('personal') : 'Corriente'} — "${p.desc}")</span></div>`;
+                html += `<div style="font-size:0.78rem;border-top:1px solid #eee;padding:4px 0;">${p.date} — $${p.monto.toFixed(2)} <span style="color:#94a3b8;">(desde ${p.acc === 'corriente' ? 'Corriente' : getAccName(p.acc)} — "${p.desc}")</span></div>`;
             });
             html += `</div>`;
         }
@@ -1692,6 +1743,18 @@
             const r = e.target.result;
             r.desc = document.getElementById('ed_desc').value;
             const nAmt = parseFloat(document.getElementById('ed_amt').value);
+            if (isNaN(nAmt)) return alert('Monto inválido');
+            if (r.transferId) {
+                const cambiaMonto = Math.abs(Math.abs(r.amt) - Math.abs(nAmt)) > 0.005;
+                if (cambiaMonto && r.kids && r.kids.length) return alert('Para cambiar el monto de un pago, elimínalo y vuelve a registrarlo.');
+                st.getAll().onsuccess = (ev) => ev.target.result.filter(x => x.transferId === r.transferId).forEach(x => {
+                    if (x.id === r.id) x.desc = r.desc;
+                    x.amt = x.amt < 0 ? -Math.abs(nAmt) : Math.abs(nAmt);
+                    st.put(x);
+                });
+                tx.oncomplete = () => { closeModal(); render(); refresh(); renderAhorro(); };
+                return;
+            }
             if (r.cat === '🫴_debo') { r.debtAmt = nAmt; r.amt = 0; }
             else { r.amt = r.amt < 0 ? -nAmt : nAmt; }
             st.put(r);
@@ -1699,6 +1762,7 @@
                 closeModal();
                 render();
                 refresh();
+                renderAhorro();
                 if (document.getElementById('tab-anidado').classList.contains('active')) renderAnidado();
             };
         };
@@ -1752,6 +1816,15 @@
         if(!confirm("¿Borrar registro? Si este registro liquidó otros pendientes, esos ítems volverán a quedar pendientes.")) return;
         db.transaction("trans","readonly").objectStore("trans").get(id).onsuccess = async (e) => {
             const entry = e.target.result;
+            if (entry && entry.transferId) {
+                const grupo = (await gsGetLocal()).filter(x => x.transferId === entry.transferId);
+                const origen = grupo.find(x => !x.isMirror && x.kids && x.kids.length);
+                if (origen) await revertirHijos(origen);
+                const tx = db.transaction("trans","readwrite");
+                grupo.forEach(x => tx.objectStore("trans").delete(x.id));
+                tx.oncomplete = () => { closeModal(); render(); refresh(); renderAhorro(); };
+                return;
+            }
             if (entry && entry.kids && entry.kids.length > 0 && !entry.isMirror) {
                 await revertirHijos(entry);
             }
@@ -1761,6 +1834,7 @@
                 closeModal();
                 render();
                 refresh();
+                renderAhorro();
                 if (document.getElementById('tab-anidado').classList.contains('active')) renderAnidado();
                 if (document.getElementById('tab-whatsapp').classList.contains('active')) waRender();
             };
@@ -1827,8 +1901,8 @@
 
         const sorted = [...data].sort((a,b) => a.date.localeCompare(b.date) || a.ts - b.ts);
 
-        const ingresos  = sorted.filter(r => r.amt > 0).reduce((s,r) => s + r.amt, 0);
-        const gastos    = sorted.filter(r => r.amt < 0).reduce((s,r) => s + Math.abs(r.amt), 0);
+        const ingresos  = sorted.filter(r => r.amt > 0 && !(regAccFilter === 'all' && esTraslado(r))).reduce((s,r) => s + r.amt, 0);
+        const gastos    = sorted.filter(r => r.amt < 0 && !(regAccFilter === 'all' && esTraslado(r))).reduce((s,r) => s + Math.abs(r.amt), 0);
         const neto      = ingresos - gastos;
         const pendientes = sorted.filter(r => (r.amt < 0 || r.cat === '🫴_debo') && r.status === 'pending');
 
@@ -1863,6 +1937,7 @@
         const accLabels = {
             all: `Consolidado — ${getAccName('personal')} + ${getAccName('agricola')} + ${getAccName('cuscatlan')}`,
             personal: `Cuenta ${getAccName('personal')}`,
+            ahorro: `Cuenta ${getAccName('ahorro')}`,
             agricola: `Cuenta ${getAccName('agricola')}`,
             cuscatlan: `Cuenta ${getAccName('cuscatlan')}`
         };
@@ -2155,7 +2230,7 @@
 
             const dataMes = fullData.filter(r => {
                 const f = new Date(r.date);
-                return r.acc === waAcc && f.getUTCMonth() === mesActual && f.getUTCFullYear() === anioActual;
+                return r.acc === waAcc && !esTraslado(r) && f.getUTCMonth() === mesActual && f.getUTCFullYear() === anioActual;
             });
 
             let totalIngresos = 0, totalGastos = 0;
@@ -2315,6 +2390,331 @@
         };
         reader.readAsText(event.target.files[0]);
     }
+
+    /* ================= SINCRONIZACIÓN CON GOOGLE SHEETS ================= */
+    const GS_CLIENT_ID = '17716522687-oaaluu4v5tcbbllgsqcn0ulrgt7ejqev.apps.googleusercontent.com';
+    const GS_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    const GS_FILE = 'Mis Finanzas - Datos';
+    const GS_COLS = ['id','date','desc','cat','amt','acc','subAcc','status'];
+    let gsToken = null, gsTokenExp = 0, gsClient = null, gsBusy = false;
+
+    // Debe llamarse directo desde el toque del botón, o el navegador bloquea la ventana.
+    function gsGetToken() {
+        if (gsToken && Date.now() < gsTokenExp) return Promise.resolve(gsToken);
+        if (!window.google?.accounts?.oauth2) return Promise.reject(new Error('Google aún no carga. Revisa tu internet e intenta de nuevo.'));
+        return new Promise((resolve, reject) => {
+            gsClient = google.accounts.oauth2.initTokenClient({
+                client_id: GS_CLIENT_ID, scope: GS_SCOPE,
+                callback: (r) => {
+                    if (r.error || !r.access_token) return reject(new Error(r.error_description || r.error || 'Sin acceso'));
+                    if (!google.accounts.oauth2.hasGrantedAllScopes(r, GS_SCOPE)) return reject(new Error('Debes marcar el permiso de Drive para sincronizar.'));
+                    gsToken = r.access_token;
+                    gsTokenExp = Date.now() + (Number(r.expires_in) - 60) * 1000;
+                    resolve(gsToken);
+                },
+                error_callback: (e) => reject(new Error(e.type === 'popup_failed_to_open' ? 'El navegador bloqueó la ventana de Google.' : 'Se cerró la ventana de Google.'))
+            });
+            gsClient.requestAccessToken();
+        });
+    }
+
+    async function gsApi(url, options = {}) {
+        const res = await fetch(url, { ...options, headers: { Authorization: `Bearer ${gsToken}`, 'Content-Type': 'application/json' } });
+        if (!res.ok) {
+            if (res.status === 401) gsToken = null;
+            const body = await res.json().catch(() => ({}));
+            throw new Error(body.error?.message || `Error ${res.status}`);
+        }
+        return res.json();
+    }
+
+    const gsSheetUrl = (id) => `https://sheets.googleapis.com/v4/spreadsheets/${id}`;
+
+    async function gsFindFile() {
+        const q = encodeURIComponent(`name='${GS_FILE}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`);
+        const r = await gsApi(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id)`);
+        return r.files?.[0]?.id || null;
+    }
+
+    async function gsCreateFile() {
+        const r = await gsApi('https://sheets.googleapis.com/v4/spreadsheets', { method: 'POST', body: JSON.stringify({
+            properties: { title: GS_FILE },
+            sheets: [{ properties: { sheetId: 1, title: 'trans' } }, { properties: { sheetId: 2, title: 'config' } }]
+        }) });
+        return r.spreadsheetId;
+    }
+
+    async function gsReadConfig(fileId) {
+        const r = await gsApi(`${gsSheetUrl(fileId)}/values/config!A1:B3?valueRenderOption=UNFORMATTED_VALUE`);
+        const map = Object.fromEntries((r.values || []).map(([k, v]) => [k, v]));
+        return { version: map.version ? String(map.version) : null, count: Number(map.count || 0), settings: map.settings ? JSON.parse(map.settings) : null };
+    }
+
+    const gsCell = (v) => {
+        if (v === undefined || v === null) return {};
+        if (typeof v === 'number') return { userEnteredValue: { numberValue: v } };
+        const s = String(v);
+        if (s.length > 50000) throw new Error('Un registro supera el límite de 50,000 caracteres por celda.');
+        return { userEnteredValue: { stringValue: s } };   // stringValue nunca se interpreta como fórmula
+    };
+
+    const gsGetLocal = () => new Promise((resolve, reject) => {
+        const req = db.transaction('trans', 'readonly').objectStore('trans').getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+
+    // Huella de los datos locales, para saber si cambiaron desde la última sincronización.
+    function gsHash(records, settings) {
+        const s = JSON.stringify([records, settings]);
+        let h = 5381;
+        for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+        return `${s.length}:${h}`;
+    }
+
+    function gsLoadState() { try { return JSON.parse(localStorage.getItem('finDanielSync') || '{}') || {}; } catch (e) { return {}; } }
+    function gsSaveState(st) { localStorage.setItem('finDanielSync', JSON.stringify(st)); gsShowStatus(); }
+    function gsShowStatus(msg) {
+        const el = document.getElementById('gsStatus');
+        if (!el) return;
+        const st = gsLoadState();
+        el.textContent = msg || (st.at ? `Última sincronización: ${new Date(st.at).toLocaleString('es-SV')}` : 'Aún no sincronizado con Google Sheets');
+    }
+
+    async function gsRun(label, fn) {
+        if (gsBusy) return;
+        gsBusy = true;
+        try {
+            const auth = gsGetToken();
+            gsShowStatus(label);
+            await auth;
+            await fn();
+        } catch (e) {
+            alert(`No se pudo sincronizar: ${e.message}`);
+        } finally {
+            gsBusy = false;
+            gsShowStatus();
+        }
+    }
+
+    function gsUpload() {
+        gsRun('Subiendo…', async () => {
+            const records = await gsGetLocal();
+            const state = gsLoadState();
+            let fileId = await gsFindFile();
+            const isNew = !fileId;
+            if (isNew) fileId = await gsCreateFile();
+            const remote = isNew ? { version: null, count: 0 } : await gsReadConfig(fileId);
+
+            if (remote.version && remote.version !== state.version &&
+                !confirm(`⚠️ La hoja tiene cambios que este dispositivo no ha bajado (${remote.count} registros, ${new Date(remote.version).toLocaleString('es-SV')}).\n\nSi subes, se REEMPLAZAN por los ${records.length} registros de este dispositivo. ¿Continuar?`)) return;
+            if (!records.length && remote.count > 0 && !confirm('⚠️ Este dispositivo no tiene registros. ¿Vaciar la hoja?')) return;
+
+            const version = new Date().toISOString();
+            const rows = [[...GS_COLS, 'json (no editar)'], ...records.map(r => [...GS_COLS.map(c => r[c]), JSON.stringify(r)])];
+            const cfg = [['version', version], ['count', records.length], ['settings', JSON.stringify(accountSettings)]];
+            const write = (sheetId, data, cols) => [
+                { updateSheetProperties: { properties: { sheetId, gridProperties: { rowCount: Math.max(data.length, 100), columnCount: cols } }, fields: 'gridProperties(rowCount,columnCount)' } },
+                // Rango = hoja completa: lo que no se envía queda vacío. El lote es atómico (todo o nada).
+                { updateCells: { range: { sheetId }, rows: data.map(row => ({ values: row.map(gsCell) })), fields: 'userEnteredValue' } }
+            ];
+            await gsApi(`${gsSheetUrl(fileId)}:batchUpdate`, { method: 'POST', body: JSON.stringify({ requests: [...write(1, rows, GS_COLS.length + 1), ...write(2, cfg, 2)] }) });
+
+            gsSaveState({ version, at: Date.now(), hash: gsHash(records, accountSettings) });
+            alert(`✅ Subidos ${records.length} registros a Google Sheets.`);
+        });
+    }
+
+    function gsDownload() {
+        gsRun('Bajando…', async () => {
+            const fileId = await gsFindFile();
+            if (!fileId) return alert('Aún no existe la hoja. Primero usa "Subir" desde el dispositivo que tiene tus datos.');
+            const remote = await gsReadConfig(fileId);
+            if (!remote.version) return alert('La hoja está vacía. Primero usa "Subir".');
+
+            const jsonCol = String.fromCharCode(65 + GS_COLS.length);
+            const r = await gsApi(`${gsSheetUrl(fileId)}/values/trans!${jsonCol}2:${jsonCol}?valueRenderOption=UNFORMATTED_VALUE`);
+            const incoming = (r.values || []).filter(row => row[0]).map(row => JSON.parse(row[0]));
+            // Validar todo ANTES de tocar la base local
+            if (incoming.length !== remote.count || incoming.some(x => !x || typeof x.id !== 'number' || typeof x.amt !== 'number'))
+                throw new Error(`La hoja está incompleta o fue modificada (${incoming.length} de ${remote.count} registros). No se cambió nada.`);
+
+            const local = await gsGetLocal();
+            const state = gsLoadState();
+            const unsaved = local.length && state.hash !== gsHash(local, accountSettings);
+            if (!confirm(`${unsaved ? '⚠️ Este dispositivo tiene cambios SIN SUBIR que se perderán.\n\n' : ''}Se reemplazarán ${local.length} registros locales por ${incoming.length} de la hoja.${local.length ? '\nAntes se descargará un respaldo JSON.' : ''}\n\n¿Continuar?`)) return;
+
+            if (local.length) {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([JSON.stringify(local, null, 2)], { type: 'application/json' }));
+                a.download = `backup_antes_de_bajar_${todayLocalISO()}.json`;
+                a.click();
+            }
+
+            await new Promise((resolve, reject) => {
+                const tx = db.transaction('trans', 'readwrite'), st = tx.objectStore('trans');
+                st.clear();
+                incoming.forEach(item => st.put(item));
+                tx.oncomplete = resolve;
+                tx.onabort = () => reject(tx.error || new Error('No se pudo guardar en el dispositivo.'));
+            });
+
+            if (remote.settings) {
+                for (const key of Object.keys(defaultAccountSettings)) accountSettings[key] = { ...defaultAccountSettings[key], ...(remote.settings[key] || {}) };
+                saveSettings();
+            }
+            gsSaveState({ version: remote.version, at: Date.now(), hash: gsHash(incoming, accountSettings) });
+            alert(`✅ Bajados ${incoming.length} registros.`);
+            location.reload();
+        });
+    }
+
+    gsShowStatus();
+
+    /* ================= CUENTA DE AHORRO ================= */
+    const CAT_A_AHORRO = '💰_ahorro', CAT_RETIRO = '↩️_retiro_ahorro';
+    // Los traslados entre cuentas propias no son ingreso ni gasto.
+    const esTraslado = (r) => !!r.transferId && (r.cat === CAT_A_AHORRO || r.cat === CAT_RETIRO);
+    const nuevoTransferId = () => `t${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const ahEsc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    const deudaDe = (r) => r.cat === '📅_cuotas' ? Math.abs(r.amt) / r.total_cuotas : (r.cat === '🫴_debo' ? (r.debtAmt || 0) : Math.abs(r.amt));
+    let ahPendientes = new Map();
+
+    function renderAhorro() {
+        if (!db) return;
+        db.transaction('trans', 'readonly').objectStore('trans').getAll().onsuccess = (e) => {
+            const all = e.target.result;
+            const movs = all.filter(r => r.acc === 'ahorro').sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+            const saldo = movs.reduce((s, r) => s + r.amt, 0);
+            const mes = todayLocalISO().slice(0, 7);
+            const delMes = movs.filter(r => r.date.startsWith(mes));
+            document.getElementById('ahSaldo').textContent = `$${saldo.toFixed(2)}`;
+            document.getElementById('ahMesIn').textContent = `$${delMes.filter(r => r.amt > 0).reduce((s, r) => s + r.amt, 0).toFixed(2)}`;
+            document.getElementById('ahMesOut').textContent = `$${delMes.filter(r => r.amt < 0).reduce((s, r) => s - r.amt, 0).toFixed(2)}`;
+
+            const anteriores = all.filter(r => r.acc === 'personal' && r.cat === CAT_A_AHORRO && !r.transferId && r.amt > 0);
+            document.getElementById('ahMigrar').classList.toggle('hidden', !anteriores.length);
+            document.getElementById('ahMigrar').textContent = `📦 Mover ${anteriores.length} ahorros anteriores a esta cuenta`;
+
+            const pend = all.filter(r => r.status === 'pending' && (
+                r.cat === '🫴_debo' || (r.acc === 'corriente' && r.amt < 0 && ['🛒_dia_a_dia','📉_pasivo','🍕_recreacion','📅_cuotas'].includes(r.cat))));
+            ahPendientes = new Map(pend.map(r => [r.id, r]));
+            const sel = document.getElementById('ah_pend');
+            sel.innerHTML = pend.length
+                ? pend.map(r => `<option value="${r.id}">${ahEsc(r.desc)} (${ahEsc(getAccName(getAccountKey(r)))}) — $${(deudaDe(r) - (r.abonado || 0)).toFixed(2)}</option>`).join('')
+                : '<option value="">Sin pendientes</option>';
+            ahTipoChange();
+
+            document.getElementById('ahList').innerHTML = movs.length ? movs.map(r => `
+                <div class="reg-item" style="border-left-color:${r.amt > 0 ? 'var(--success)' : 'var(--danger)'}" onclick="showDetail(${r.id})">
+                    <div class="reg-info"><small>${r.date}</small><b>${ahEsc(r.cat.replace(/_/g, ' '))}</b><span>${ahEsc(r.desc)}</span></div>
+                    <div style="text-align:right; margin-right:30px; font-weight:bold; color:${r.amt > 0 ? 'var(--success)' : 'var(--danger)'}">${r.amt > 0 ? '+' : '-'}$${Math.abs(r.amt).toFixed(2)}</div>
+                    <button class="edit-btn" onclick="event.stopPropagation(); editReg(${r.id})">✏️</button>
+                </div>`).join('') : '<div style="background:white; padding:25px; border-radius:14px; text-align:center; color:#94a3b8;">Aún no hay movimientos de ahorro.</div>';
+        };
+    }
+
+    function ahTipoChange() {
+        const t = document.getElementById('ah_tipo').value;
+        document.getElementById('ahGrpCat').classList.toggle('hidden', t !== 'gasto');
+        document.getElementById('ahGrpPend').classList.toggle('hidden', t !== 'pago');
+    }
+
+    // Al elegir un pendiente, propone su saldo completo (se puede abonar menos).
+    function ahPendChange() {
+        const r = ahPendientes.get(Number(document.getElementById('ah_pend').value));
+        if (r) document.getElementById('f_amtAh').value = (deudaDe(r) - (r.abonado || 0)).toFixed(2);
+    }
+
+    function ahSave() {
+        const tipo = document.getElementById('ah_tipo').value;
+        const date = document.getElementById('ah_date').value;
+        let desc = document.getElementById('ah_desc').value.trim();
+        const am = Math.round(parseFloat(document.getElementById('f_amtAh').value) * 100) / 100;
+        const pendId = Number(document.getElementById('ah_pend').value);
+        const pend = tipo === 'pago' ? ahPendientes.get(pendId) : null;
+        if (tipo === 'pago') {
+            if (!pend) return alert('Selecciona un pendiente.');
+            const resta = deudaDe(pend) - (pend.abonado || 0);
+            if (am > resta + 0.005) return alert(`El monto supera lo pendiente ($${resta.toFixed(2)}).`);
+            if (!desc) desc = `Pago: ${pend.desc}`;
+        }
+        if (!date || !desc || !(am > 0)) return alert('Datos incompletos');
+
+        db.transaction('trans', 'readonly').objectStore('trans').getAll().onsuccess = (e) => {
+            const saldo = e.target.result.filter(r => r.acc === 'ahorro').reduce((s, r) => s + r.amt, 0);
+            if (tipo !== 'entrada' && am > saldo + 0.005 && !confirm(`Tu ahorro es $${saldo.toFixed(2)} y quedará en negativo. ¿Continuar?`)) return;
+
+            const tx = db.transaction('trans', 'readwrite'), st = tx.objectStore('trans');
+            const ts = Date.now();
+            const base = { date, desc, acc: 'ahorro', status: 'paid', kids: [], kidAmounts: {}, ts };
+
+            if (tipo === 'entrada') st.add({ ...base, cat: '📥_ingreso', amt: am });
+            else if (tipo === 'gasto') st.add({ ...base, cat: document.getElementById('ah_cat').value, amt: -am });
+            else if (tipo === 'retiro') {
+                const transferId = nuevoTransferId();
+                st.add({ ...base, cat: CAT_RETIRO, amt: -am, transferId });
+                st.add({ ...base, cat: CAT_RETIRO, amt: am, acc: 'personal', transferId, ts: ts + 1 });
+            } else {
+                const transferId = nuevoTransferId();
+                st.add({ ...base, cat: '💳_pago_desde_ahorro', amt: -am, kids: [pendId], kidAmounts: { [pendId]: am }, transferId });
+                // Pago de tarjeta: también se abona en la cuenta corriente para que baje su saldo.
+                if (pend.acc === 'corriente') st.add({ ...base, desc: `PAGO: ${desc}`, cat: '💳_pago', amt: am, acc: 'corriente', subAcc: pend.subAcc || 'agricola',
+                    kids: [pendId], kidAmounts: { [pendId]: am }, originAcc: 'ahorro', isMirror: true, transferId, ts: ts + 1 });
+                st.get(pendId).onsuccess = (ev) => {
+                    const res = ev.target.result;
+                    const resta = deudaDe(res) - (res.abonado || 0);
+                    if (am >= resta - 0.005) {
+                        if (res.cat === '📅_cuotas') { res.cuotas_pagadas++; res.abonado = 0; if (res.cuotas_pagadas >= res.total_cuotas) res.status = 'paid'; }
+                        else { res.status = 'paid'; res.abonado = resta; }
+                    } else res.abonado = (res.abonado || 0) + am;
+                    res.lastPaymentDate = date; res.lastPaymentTs = ts;
+                    if (res.status === 'paid') { res.paidDate = date; res.paidTs = ts; }
+                    res.historialPagos = [...(res.historialPagos || []), { date, ts, monto: am, desc, acc: 'ahorro' }];
+                    st.put(res);
+                };
+            }
+            tx.oncomplete = () => {
+                document.getElementById('ah_desc').value = '';
+                document.getElementById('f_amtAh').value = '';
+                renderAhorro(); refresh();
+            };
+        };
+    }
+
+    // Registros "Ahorro" creados antes de existir esta cuenta: el usuario decide cómo afectan a Personal.
+    async function ahMigrarAnteriores() {
+        const all = await gsGetLocal();
+        const viejos = all.filter(r => r.acc === 'personal' && r.cat === CAT_A_AHORRO && !r.transferId && r.amt > 0);
+        const total = viejos.reduce((s, r) => s + r.amt, 0);
+        const personal = all.filter(r => r.acc === 'personal').reduce((s, r) => s + r.amt, 0);
+        document.getElementById('modalContent').innerHTML = `
+            <h3>Mover ahorros anteriores</h3>
+            <p style="font-size:0.85rem;">${viejos.length} registros por <b>$${total.toFixed(2)}</b>. Hoy Personal los cuenta como ingreso (saldo actual $${personal.toFixed(2)}).
+            Elige la opción cuyo saldo Personal coincida con tu dinero real.</p>
+            <button class="btn-save" id="ahOpResta">Salieron de Personal<br><small>Personal quedará en $${(personal - 2 * total).toFixed(2)}</small></button>
+            <button class="btn-save" id="ahOpMover" style="margin-top:8px;">Eran dinero aparte<br><small>Personal quedará en $${(personal - total).toFixed(2)}</small></button>
+            <p style="font-size:0.75rem; color:#64748b;">En ambos casos Ahorro sube $${total.toFixed(2)}. Antes se descarga un respaldo.</p>
+            <button onclick="closeModal()" style="width:100%; border:none; background:none; color:gray; cursor:pointer;">Cancelar</button>`;
+        document.getElementById('modalGeneric').classList.add('show');
+        const aplicar = (restar) => {
+            exportData();
+            const tx = db.transaction('trans', 'readwrite'), st = tx.objectStore('trans');
+            viejos.forEach(r => {
+                if (restar) {
+                    const transferId = nuevoTransferId();
+                    st.put({ ...r, amt: -r.amt, transferId });
+                    const { id, ...copia } = r;
+                    st.add({ ...copia, acc: 'ahorro', transferId });
+                } else st.put({ ...r, acc: 'ahorro' });
+            });
+            tx.oncomplete = () => { closeModal(); renderAhorro(); refresh(); };
+        };
+        document.getElementById('ahOpResta').onclick = () => aplicar(true);
+        document.getElementById('ahOpMover').onclick = () => aplicar(false);
+    }
+
+    document.getElementById('ah_date').value = todayLocalISO();
 </script>
 </body>
 </html>
