@@ -8,6 +8,12 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Mis Finanzas">
     <style>
         :root {
             --primary-p: #2563eb; 
@@ -79,8 +85,19 @@
         .btn-pdf-top:active { transform: scale(0.97); }
 
         /* --- Selector Consolidado de Cuentas en Registros --- */
-        .reg-acc-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; background: #f1f5f9; padding: 5px; border-radius: 12px; }
-        .reg-acc-pill { border: none; background: transparent; padding: 8px 4px; border-radius: 9px; font-size: 0.74rem; font-weight: 700; color: #64748b; cursor: pointer; transition: all 0.18s; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .reg-acc-pills { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin-bottom: 12px; background: #f1f5f9; padding: 5px; border-radius: 12px; }
+        .reg-acc-pill { border: none; background: transparent; padding: 7px 1px; border-radius: 9px; font-size: 0.66rem; line-height: 1.6; font-weight: 700; color: #64748b; cursor: pointer; transition: all 0.18s; text-align: center; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+        @media (min-width: 640px) { .reg-acc-pill { white-space: nowrap; font-size: 0.8rem; } }
+        .reg-actions { display: flex; gap: 6px; }
+        .reg-actions .btn-pdf-top { padding: 9px 11px; }
+        .btn-pdf-top:disabled { opacity: 0.5; }
+        .solo-ancho { display: none; }
+        @media (min-width: 640px) { .solo-ancho { display: inline; } }
+        .gs-row { display: flex; gap: 8px; }
+        .gs-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 10px; border-radius: 12px; font-weight: 700; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
+        .gs-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+        .gs-up { flex: 2; border: 1px solid #15803d; background: #15803d; color: white; }
+        .gs-down { flex: 1; border: 1px solid #86efac; background: white; color: #166534; }
         .reg-acc-pill.active { background: white; color: var(--primary-p); box-shadow: 0 2px 6px rgba(15,23,42,0.08); }
 
         .acc-badge { font-size: 0.62rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.3px; display: inline-block; margin-right: 4px; vertical-align: middle; }
@@ -257,29 +274,28 @@
     <div id="tab-registros" class="tab-content">
         <div class="reg-header-row">
             <h2>Historial</h2>
-            <button onclick="exportPDF()" class="btn-pdf-top">📊 Exportar Auditoría PDF</button>
+            <div class="reg-actions">
+                <button onclick="openJsonModal()" class="btn-pdf-top" style="background:#475569;">🗂️ JSON</button>
+                <button onclick="exportExcel()" id="btnExcel" class="btn-pdf-top" style="background:#15803d;">📗 Excel</button>
+                <button onclick="exportPDF()" class="btn-pdf-top">📊 <span class="solo-ancho">Auditoría</span> PDF</button>
+            </div>
         </div>
+        <input type="file" id="fileInput" class="hidden" accept=".json" onchange="importData(event)">
+
+        <div class="gs-row">
+            <button onclick="gsUpload()" class="gs-btn gs-up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M3 14.7h18M9.5 9.5V20"/></svg>⬆ Subir a Sheets</button>
+            <button onclick="gsDownload()" class="gs-btn gs-down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M3 14.7h18M9.5 9.5V20"/></svg>⬇ Bajar</button>
+        </div>
+        <div id="gsStatus" style="font-size:0.72rem; color:#64748b; text-align:center; margin:6px 0 12px;"></div>
 
         <div style="background: white; padding: 15px; border-radius: 16px; margin-bottom: 14px; box-shadow: 0 4px 8px rgba(15,23,42,0.04);">
             <div class="reg-acc-pills">
-                <button class="reg-acc-pill active" id="regAcc_all" onclick="setRegAccFilter('all')">🌐 Todas</button>
-                <button class="reg-acc-pill" id="regAcc_personal" onclick="setRegAccFilter('personal')">👤 Personal</button>
-                <button class="reg-acc-pill" id="regAcc_ahorro" onclick="setRegAccFilter('ahorro')">🐷 Ahorro</button>
-                <button class="reg-acc-pill" id="regAcc_agricola" onclick="setRegAccFilter('agricola')">🏦 Agrícola</button>
-                <button class="reg-acc-pill" id="regAcc_cuscatlan" onclick="setRegAccFilter('cuscatlan')">💳 Cuscatlán</button>
+                <button class="reg-acc-pill active" id="regAcc_all" onclick="setRegAccFilter('all')">🌐&#10;Todas</button>
+                <button class="reg-acc-pill" id="regAcc_personal" onclick="setRegAccFilter('personal')">👤&#10;Personal</button>
+                <button class="reg-acc-pill" id="regAcc_ahorro" onclick="setRegAccFilter('ahorro')">🐷&#10;Ahorro</button>
+                <button class="reg-acc-pill" id="regAcc_agricola" onclick="setRegAccFilter('agricola')">🏦&#10;Agrícola</button>
+                <button class="reg-acc-pill" id="regAcc_cuscatlan" onclick="setRegAccFilter('cuscatlan')">💳&#10;Cuscatlán</button>
             </div>
-
-            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                <button onclick="exportData()" style="flex:1; padding: 8px; border-radius: 10px; border: 1px solid #e2e8f0; background:#f8fafc; font-weight:600; color:#475569; cursor:pointer;">📤 JSON</button>
-                <button onclick="document.getElementById('fileInput').click()" style="flex:1; padding: 8px; border-radius: 10px; border: 1px solid #e2e8f0; background:#f8fafc; font-weight:600; color:#475569; cursor:pointer;">📥 Importar</button>
-                <input type="file" id="fileInput" class="hidden" accept=".json" onchange="importData(event)">
-            </div>
-
-            <div style="display: flex; gap: 10px; margin-bottom: 4px;">
-                <button onclick="gsUpload()" style="flex:1; padding: 8px; border-radius: 10px; border: 1px solid #bbf7d0; background:#f0fdf4; font-weight:600; color:#166534; cursor:pointer;">☁️⬆️ Subir a Sheets</button>
-                <button onclick="gsDownload()" style="flex:1; padding: 8px; border-radius: 10px; border: 1px solid #bbf7d0; background:#f0fdf4; font-weight:600; color:#166534; cursor:pointer;">☁️⬇️ Bajar de Sheets</button>
-            </div>
-            <div id="gsStatus" style="font-size:0.72rem; color:#64748b; text-align:center; margin-bottom:10px;"></div>
 
             <div class="search-box">
                 <span class="search-icon">🔍</span>
@@ -520,9 +536,9 @@
         const bA = document.getElementById('btnAcc_agricola'); if (bA) bA.textContent = nA;
         const bC = document.getElementById('btnAcc_cuscatlan'); if (bC) bC.textContent = nC;
 
-        const rP = document.getElementById('regAcc_personal'); if (rP) rP.textContent = `👤 ${nP}`;
-        const rA = document.getElementById('regAcc_agricola'); if (rA) rA.textContent = `🏦 ${nA}`;
-        const rC = document.getElementById('regAcc_cuscatlan'); if (rC) rC.textContent = `💳 ${nC}`;
+        const rP = document.getElementById('regAcc_personal'); if (rP) rP.textContent = `👤\n${nP}`;
+        const rA = document.getElementById('regAcc_agricola'); if (rA) rA.textContent = `🏦\n${nA}`;
+        const rC = document.getElementById('regAcc_cuscatlan'); if (rC) rC.textContent = `💳\n${nC}`;
 
         const cP = document.getElementById('nestColTitle_personal'); if (cP) cP.textContent = `👤 ${nP}`;
         const cA = document.getElementById('nestColTitle_agricola'); if (cA) cA.textContent = `🏦 ${nA}`;
@@ -1883,326 +1899,341 @@
         doc.addImage(img, 'PNG', cell.x + 2, cell.y + cell.height / 2 - size / 2, size, size);
     }
 
+    /* ================= DATOS PARA REPORTES (PDF Y EXCEL) ================= */
+    const repDinero = (n) => `${n < -0.004 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const repFecha = (iso) => iso ? iso.split('-').reverse().join('/') : '';
+    const repMes = (ym) => {
+        const t = new Date(`${ym}-01T00:00:00`).toLocaleDateString('es-SV', { month: 'long', year: 'numeric' });
+        return t.charAt(0).toUpperCase() + t.slice(1);
+    };
+    // Texto que ordena bien y que Excel no confunde con una fecha (ej. "2026-12 dic")
+    const repMesCorto = (iso) => `${iso.slice(0, 7)} ${new Date(`${iso.slice(0, 7)}-01T00:00:00`).toLocaleDateString('es-SV', { month: 'short' }).replace('.', '')}`;
+    const repSuma = (rs, fn = (r) => r.amt) => rs.reduce((s, r) => s + fn(r), 0);
+    const repCuenta = (r) => getAccName(getAccountKey(r));
+    const REP_TILDES = { 'dia a dia': 'Día a día', 'recreacion': 'Recreación', 'prestamo': 'Préstamo', 'pago prestamo': 'Pago de préstamo', 'pago tarjeta': 'Pago de tarjeta', 'retiro ahorro': 'Retiro de ahorro' };
+    const repCat = (r) => { const l = splitCatEmoji(r.cat).label; return REP_TILDES[l] || l.charAt(0).toUpperCase() + l.slice(1).toLowerCase(); };
+    const REP_CUENTAS = ['personal', 'ahorro', 'agricola', 'cuscatlan'];
+
+    // Movimientos entre cuentas propias (pasar a ahorro, pagar tarjeta): salen de una y entran en otra.
+    // Solo cuentan como internos si las dos partes están visibles y se cancelan entre sí.
+    function repInternos(all, visibles) {
+        const grupos = new Map(), usados = new Set();
+        all.forEach(r => { if (r.transferId) grupos.set(r.transferId, [...(grupos.get(r.transferId) || []), r]); });
+        all.filter(m => m.isMirror && !m.transferId && m.originAcc === 'personal').forEach(m => {
+            const p = all.find(x => !usados.has(x.id) && x.acc === 'personal' && x.cat === '💳_pago_tarjeta' && x.date === m.date &&
+                Math.abs((x.ts || 0) - (m.ts || 0)) <= 5000 && Math.abs(x.amt + m.amt) < 0.01);
+            if (p) { usados.add(p.id); grupos.set(`m${m.id}`, [p, m]); }
+        });
+        const vis = new Set(visibles.map(r => r.id)), ids = new Set(), pares = [];
+        grupos.forEach(g => {
+            const v = g.filter(r => vis.has(r.id));
+            if (v.length < 2 || Math.abs(repSuma(v)) > 0.005) return;
+            v.forEach(r => ids.add(r.id));
+            pares.push({ de: v.find(r => r.amt < 0), a: v.find(r => r.amt > 0) });
+        });
+        return { ids, pares: pares.filter(p => p.de && p.a) };
+    }
+
+    function repPendientes(records) {
+        const pend = records.filter(r => r.status === 'pending' && (r.amt < 0 || r.cat === '🫴_debo')).map(r => {
+            const v = r.acc === 'corriente' ? getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc) : null;
+            return { r, saldo: deudaDe(r) - (r.abonado || 0), meDeben: r.cat === '🏦_prestamo',
+                nota: r.cat === '📅_cuotas' ? `cuota ${(r.cuotas_pagadas || 0) + 1} de ${r.total_cuotas}` : '',
+                dias: v ? v.days : null, vence: v ? v.label : '' };
+        });
+        return { debo: pend.filter(p => !p.meDeben).sort((a, b) => (a.dias ?? 9999) - (b.dias ?? 9999)), meDeben: pend.filter(p => p.meDeben) };
+    }
+
+    /* ================= EXPORTAR AUDITORÍA PDF ================= */
     async function exportPDF() {
+        if (!window.jspdf) return alert('El generador de PDF aún no carga. Revisa tu internet e intenta de nuevo.');
+        const all = await gsGetLocal();
+        const start = filterStartDate, end = filterEndDate;
+        const searchQ = (document.getElementById('regSearch')?.value || '').trim();
+        const consolidado = regAccFilter === 'all';
+        const orden = (a, b) => a.date.localeCompare(b.date) || a.ts - b.ts;
+
+        const base = filterByRegAcc(all).sort(orden);
+        const data = base.filter(r => (!start || r.date >= start) && (!end || r.date <= end) && (!searchQ || matchesSearch(r, searchQ)));
+        if (!data.length) return alert('No hay registros con los filtros actuales.');
+
+        const internos = consolidado ? repInternos(all, data) : { ids: new Set(), pares: [] };
+        const reales = data.filter(r => Math.abs(r.amt) > 0.004 && !internos.ids.has(r.id));
+        const entradas = reales.filter(r => r.amt > 0), salidas = reales.filter(r => r.amt < 0);
+        const totIn = repSuma(entradas), totOut = -repSuma(salidas), neto = totIn - totOut;
+        const previo = (rs) => repSuma(rs.filter(r => start && r.date < start));
+        const inicial = previo(base);
+        let acum = 0;
+        const saldoPorId = new Map(base.map(r => [r.id, acum += r.amt]));
+
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-
-        const start = filterStartDate;
-        const end   = filterEndDate;
-        const searchQ = (document.getElementById('regSearch')?.value || '').trim();
-
-        const all = await new Promise(res => {
-            db.transaction("trans","readonly").objectStore("trans").getAll().onsuccess = e => res(e.target.result);
-        });
-
-        let data = filterByRegAcc(all);
-        if (start || end) data = data.filter(r => (!start || r.date >= start) && (!end || r.date <= end));
-        if (searchQ) data = data.filter(r => matchesSearch(r, searchQ));
-
-        const sorted = [...data].sort((a,b) => a.date.localeCompare(b.date) || a.ts - b.ts);
-
-        const ingresos  = sorted.filter(r => r.amt > 0 && !(regAccFilter === 'all' && esTraslado(r))).reduce((s,r) => s + r.amt, 0);
-        const gastos    = sorted.filter(r => r.amt < 0 && !(regAccFilter === 'all' && esTraslado(r))).reduce((s,r) => s + Math.abs(r.amt), 0);
-        const neto      = ingresos - gastos;
-        const pendientes = sorted.filter(r => (r.amt < 0 || r.cat === '🫴_debo') && r.status === 'pending');
-
-        const catMap = {};
-        sorted.forEach(r => {
-            const key = r.cat;
-            if (!catMap[key]) catMap[key] = { ing: 0, gas: 0, count: 0 };
-            if (r.amt > 0) catMap[key].ing += r.amt; else catMap[key].gas += Math.abs(r.amt);
-            catMap[key].count++;
-        });
-
-        const AZUL    = [37, 99, 235];
-        const OSCURO  = [30, 41, 59];
-        const VERDE   = [16, 185, 129];
-        const ROJO    = [239, 68, 68];
-        const GRIS_BG = [240, 243, 247];
-        const BLANCO  = [255, 255, 255];
-
-        const pageW = 210, mar = 14;
+        // La fuente del PDF no incluye emojis: se quitan de los textos
+        const txt = (s) => String(s ?? '').replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '').replace(/\s+/g, ' ').trim();
+        const AZUL = [37,99,235], OSCURO = [30,41,59], GRIS = [100,116,139], FONDO = [241,245,249], VERDE = [21,128,61], ROJO = [185,28,28];
+        const W = 210, M = 14, ANCHO = W - M * 2;
         let y = 0;
-
-        doc.setFillColor(...AZUL);
-        doc.rect(0, 0, pageW, 42, 'F');
-
-        doc.setTextColor(255,255,255);
-        doc.setFont('helvetica','bold');
-        doc.setFontSize(20);
-        doc.text('Auditoria Financiera', mar, 16);
-
-        doc.setFontSize(9);
-        doc.setFont('helvetica','normal');
-        const accLabels = {
-            all: `Consolidado — ${getAccName('personal')} + ${getAccName('agricola')} + ${getAccName('cuscatlan')}`,
-            personal: `Cuenta ${getAccName('personal')}`,
-            ahorro: `Cuenta ${getAccName('ahorro')}`,
-            agricola: `Cuenta ${getAccName('agricola')}`,
-            cuscatlan: `Cuenta ${getAccName('cuscatlan')}`
+        const color = (n) => n < -0.004 ? ROJO : VERDE;
+        const seccion = (titulo, nota, alto = 32) => {
+            if (y + alto > 280) { doc.addPage(); y = 18; }
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...OSCURO);
+            doc.text(titulo, M, y);
+            if (nota) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GRIS); doc.text(nota, M, y + 4.5); y += 4.5; }
+            y += 3;
         };
-        doc.text(accLabels[regAccFilter] || 'Consolidado', mar, 24);
+        const tabla = (o) => {
+            doc.autoTable({ startY: y, margin: { left: M, right: M, top: 18, bottom: 16 }, theme: 'plain', showFoot: 'lastPage', rowPageBreak: 'avoid', ...o,
+                styles: { fontSize: 8, cellPadding: 2.2, textColor: OSCURO, lineColor: [226,232,240], lineWidth: { bottom: 0.2 }, valign: 'middle' },
+                headStyles: { fillColor: OSCURO, textColor: [255,255,255], fontStyle: 'bold' },
+                footStyles: { fillColor: FONDO, textColor: OSCURO, fontStyle: 'bold' } });
+            y = doc.lastAutoTable.finalY + 11;
+        };
+        const R = (content, extra = {}) => ({ content, styles: { halign: 'right', ...extra } });
+        const RN = (n, extra = {}) => R(repDinero(n), { textColor: color(n), ...extra });
+        const titR = (t) => R(t, {});
 
-        const periodoLabel = (start || end)
-            ? `Periodo: ${start || '---'}  al  ${end || '---'}`
-            : 'Periodo: Todos los registros';
-        doc.text(periodoLabel + (searchQ ? `  |  Filtro: "${searchQ}"` : ''), mar, 30);
+        // --- Encabezado ---
+        doc.setFillColor(...AZUL); doc.rect(0, 0, W, 32, 'F');
+        doc.setTextColor(255,255,255); doc.setFont('helvetica', 'bold'); doc.setFontSize(18);
+        doc.text('Entradas y salidas de dinero', M, 13);
+        doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+        const periodo = start || end ? `${start ? 'Del ' + repFecha(start) : 'Desde el inicio'} ${end ? 'al ' + repFecha(end) : 'a hoy'}`
+            : `Todo el historial (${repFecha(data[0].date)} al ${repFecha(data[data.length - 1].date)})`;
+        doc.text(`${consolidado ? 'Todas las cuentas' : 'Cuenta ' + txt(getAccName(regAccFilter))}   |   ${periodo}`, M, 20);
+        doc.setFontSize(8);
+        doc.text(`Generado el ${new Date().toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' })}${searchQ ? `   |   Solo registros que coinciden con: "${txt(searchQ)}"` : ''}`, M, 26);
+        y = 40;
 
-        const generado = new Date().toLocaleString('es-SV', { dateStyle:'long', timeStyle:'short' });
-        doc.text(`Generado: ${generado}`, mar, 36);
-
-        doc.setFont('helvetica','bold');
-        doc.text('Finanzas Daniel Pro', pageW - mar, 16, { align:'right' });
-
-        y = 50;
-
-        const cardW = (pageW - mar*2 - 8) / 3;
-        const cards = [
-            { label:'INGRESOS', value: ingresos, color: VERDE },
-            { label:'GASTOS',   value: gastos,   color: ROJO  },
-            { label:'SALDO NETO', value: neto,   color: neto >= 0 ? VERDE : ROJO },
-        ];
-        cards.forEach((c, i) => {
-            const x = mar + i * (cardW + 4);
-            doc.setFillColor(...GRIS_BG);
-            doc.roundedRect(x, y, cardW, 22, 3, 3, 'F');
-            doc.setDrawColor(...c.color);
-            doc.setLineWidth(0.8);
-            doc.line(x + 2, y, x + 2, y + 22);
-            doc.setTextColor(...OSCURO);
-            doc.setFont('helvetica','bold'); doc.setFontSize(7);
-            doc.text(c.label, x + 6, y + 7);
-            doc.setFont('helvetica','bold'); doc.setFontSize(12);
-            doc.setTextColor(...c.color);
-            const sign = c.label === 'GASTOS' ? '-' : (c.label === 'SALDO NETO' && neto < 0 ? '-' : '+');
-            doc.text(`${sign}$${Math.abs(c.value).toFixed(2)}`, x + 6, y + 17);
+        // --- Tarjetas: saldo inicial + entradas - salidas = saldo final (con búsqueda, el saldo no aplica) ---
+        const tarjetas = searchQ
+            ? [['ENTRÓ', repDinero(totIn), VERDE], ['SALIÓ', repDinero(totOut), ROJO], ['DIFERENCIA', repDinero(neto), color(neto)]]
+            : [['TENÍAS AL INICIO', repDinero(inicial), OSCURO], ['ENTRÓ', repDinero(totIn), VERDE], ['SALIÓ', repDinero(totOut), ROJO], ['TE QUEDA', repDinero(inicial + neto), color(inicial + neto)]];
+        const signos = searchQ ? ['-', '='] : ['+', '-', '='];
+        const hueco = 7, cw = (ANCHO - hueco * (tarjetas.length - 1)) / tarjetas.length;
+        tarjetas.forEach(([label, valor, col], i) => {
+            const x = M + i * (cw + hueco);
+            doc.setFillColor(...FONDO); doc.roundedRect(x, y, cw, 19, 2, 2, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(...GRIS); doc.text(label, x + cw / 2, y + 6.5, { align: 'center' });
+            doc.setFontSize(13); doc.setTextColor(...col); doc.text(valor, x + cw / 2, y + 14, { align: 'center' });
+            if (i < signos.length) { doc.setTextColor(...GRIS); doc.text(signos[i], x + cw + hueco / 2, y + 11.5, { align: 'center' }); }
         });
+        y += 30;
 
-        y += 28;
-        doc.setFillColor(...GRIS_BG);
-        doc.roundedRect(mar, y, pageW - mar*2, 12, 3, 3, 'F');
-        doc.setTextColor(...OSCURO);
-        doc.setFont('helvetica','normal'); doc.setFontSize(9);
-        const pctGasto = ingresos > 0 ? ((gastos/ingresos)*100).toFixed(1) : '0.0';
-        doc.text(`Total registros: ${sorted.length}   |   Pendientes: ${pendientes.length}   |   % Gasto sobre ingreso: ${pctGasto}%`, mar + 4, y + 8);
-        y += 18;
-
-        doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...OSCURO);
-        doc.text('Resumen por Categoria', mar, y); y += 4;
-
-        const catEmojis = [];
-        const catRows = Object.entries(catMap).map(([cat, v]) => {
-            const { emoji, label } = splitCatEmoji(cat);
-            catEmojis.push(emoji);
-            return [
-                label,
-                v.count.toString(),
-                v.ing > 0 ? `+$${v.ing.toFixed(2)}` : '-',
-                v.gas > 0 ? `-$${v.gas.toFixed(2)}` : '-',
-                v.ing - v.gas >= 0 ? `+$${(v.ing-v.gas).toFixed(2)}` : `-$${Math.abs(v.ing-v.gas).toFixed(2)}`
-            ];
-        });
-
-        doc.autoTable({
-            startY: y,
-            head: [['Categoria', 'Txns', 'Ingresos', 'Gastos', 'Neto']],
-            body: catRows,
-            margin: { left: mar, right: mar },
-            styles: { fontSize: 8, cellPadding: 3 },
-            headStyles: { fillColor: OSCURO, textColor: BLANCO, fontStyle: 'bold' },
-            alternateRowStyles: { fillColor: [248, 250, 252] },
-            columnStyles: {
-                0: { cellWidth: 65, cellPadding: { top: 3, bottom: 3, left: 9, right: 3 } },
-                1: { cellWidth: 15, halign:'center' },
-                2: { cellWidth: 30, halign:'right', textColor: [16,120,70] },
-                3: { cellWidth: 30, halign:'right', textColor: [180,30,30] },
-                4: { cellWidth: 30, halign:'right' }
-            },
-            didParseCell: (d) => {
-                if (d.section === 'body' && d.column.index === 4) {
-                    d.cell.styles.textColor = d.cell.raw.startsWith('+') ? [16,120,70] : [180,30,30];
-                    d.cell.styles.fontStyle = 'bold';
-                }
-            },
-            didDrawCell: (d) => {
-                if (d.section === 'body' && d.column.index === 0) {
-                    drawCellEmoji(doc, d.cell, catEmojis[d.row.index]);
-                }
-            }
-        });
-
-        y = doc.lastAutoTable.finalY + 10;
-        if (y > 220) { doc.addPage(); y = 20; }
-
-        doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...OSCURO);
-        doc.text('Detalle de Transacciones', mar, y); y += 4;
-
-        let runBal = sorted.reduce((s,r) => s + r.amt, 0);
-        const txRows = [];
-        const txCatEmojis = [];
-        [...sorted].reverse().forEach(r => {
-            const statusIcon = r.amt < 0 ? (r.status === 'paid' ? 'Pagado' : 'Pendiente') : '';
-            const cuotaLabel = r.cat === '📅_cuotas' ? ` (${r.cuotas_pagadas}/${r.total_cuotas})` : (r.cat === '🫴_debo' ? ` (Debo: $${(r.debtAmt||0).toFixed(2)})` : '');
-            const accPrefix = regAccFilter === 'all' ? `[${getAccName(getAccountKey(r)).substring(0, 4).toUpperCase()}] ` : '';
-            const { emoji, label } = splitCatEmoji(r.cat);
-            txCatEmojis.push(emoji);
-            txRows.push([
-                r.date,
-                (accPrefix + r.desc + cuotaLabel).substring(0, 38),
-                label.substring(0, 20),
-                r.amt > 0 ? `+$${r.amt.toFixed(2)}` : '',
-                r.amt < 0 ? `-$${Math.abs(r.amt).toFixed(2)}` : '',
-                `$${runBal.toFixed(2)}`,
-                statusIcon
-            ]);
-            runBal -= r.amt;
-        });
-
-        doc.autoTable({
-            startY: y,
-            head: [['Fecha', 'Descripcion', 'Categoria', 'Ingreso', 'Gasto', 'Saldo', 'Estado']],
-            body: txRows,
-            margin: { left: mar, right: mar },
-            styles: { fontSize: 7, cellPadding: 2.5, overflow: 'ellipsize' },
-            headStyles: { fillColor: AZUL, textColor: BLANCO, fontStyle: 'bold' },
-            alternateRowStyles: { fillColor: [248, 250, 252] },
-            columnStyles: {
-                0: { cellWidth: 20 },
-                1: { cellWidth: 52 },
-                2: { cellWidth: 32, cellPadding: { top: 2.5, bottom: 2.5, left: 8, right: 2.5 } },
-                3: { cellWidth: 20, halign:'right', textColor: [16,120,70] },
-                4: { cellWidth: 20, halign:'right', textColor: [180,30,30] },
-                5: { cellWidth: 22, halign:'right', fontStyle:'bold' },
-                6: { cellWidth: 18, halign:'center' }
-            },
-            didParseCell: (d) => {
-                if (d.section === 'body') {
-                    if (d.column.index === 6) {
-                        if (d.cell.raw === 'Pendiente') d.cell.styles.textColor = ROJO;
-                        else if (d.cell.raw === 'Pagado') d.cell.styles.textColor = VERDE;
-                    }
-                    if (d.column.index === 5) {
-                        const val = parseFloat(d.cell.raw.replace('$',''));
-                        d.cell.styles.textColor = val >= 0 ? [16,120,70] : [180,30,30];
-                    }
-                }
-            },
-            didDrawCell: (d) => {
-                if (d.section === 'body' && d.column.index === 2) {
-                    drawCellEmoji(doc, d.cell, txCatEmojis[d.row.index], 3.6);
-                }
-            }
-        });
-
-        y = doc.lastAutoTable.finalY + 10;
-
-        if (pendientes.length > 0) {
-            if (y > 230) { doc.addPage(); y = 20; }
-            doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...ROJO);
-            doc.text(`Cargos Pendientes (${pendientes.length})`, mar, y); y += 4;
-
-            const pendCatEmojis = [];
-            const pendRows = pendientes.map(r => {
-                const deudaBase = r.cat === '📅_cuotas' ? Math.abs(r.amt)/r.total_cuotas : (r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt));
-                const abonado = r.abonado || 0;
-                const saldo = deudaBase - abonado;
-                let vencLabel = '-';
-                if (r.acc === 'corriente') {
-                    const v = getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc);
-                    vencLabel = `${v.label} (${v.days}d)`;
-                }
-                const { emoji, label } = splitCatEmoji(r.cat);
-                pendCatEmojis.push(emoji);
-                return [
-                    r.date,
-                    r.desc.substring(0,35),
-                    label.substring(0,20),
-                    `-$${saldo.toFixed(2)}`,
-                    vencLabel
-                ];
+        // --- Por cuenta ---
+        if (consolidado && !searchQ) {
+            seccion('Cómo quedó cada cuenta', 'En las tarjetas, un saldo negativo es lo que debes. "Entre cuentas" son traslados a ahorro y pagos de tarjeta.');
+            const filas = REP_CUENTAS.map(k => {
+                const rs = base.filter(r => getAccountKey(r) === k), d = data.filter(r => getAccountKey(r) === k);
+                const ini = previo(rs), ent = repSuma(d.filter(r => r.amt > 0 && !internos.ids.has(r.id))), sal = -repSuma(d.filter(r => r.amt < 0 && !internos.ids.has(r.id)));
+                const mov = repSuma(d.filter(r => internos.ids.has(r.id)));
+                return { k, hay: rs.length, ini, ent, sal, mov, fin: ini + ent - sal + mov };
+            }).filter(f => f.hay);
+            const t = (c) => repSuma(filas, f => f[c]);
+            tabla({
+                head: [['Cuenta', ...['Al inicio', 'Entró', 'Salió', 'Entre cuentas', 'Saldo final'].map(titR)]],
+                body: filas.map(f => [{ content: txt(getAccName(f.k)), styles: { fontStyle: 'bold' } }, R(repDinero(f.ini)), R(repDinero(f.ent), { textColor: VERDE }), R(repDinero(f.sal), { textColor: ROJO }), R(repDinero(f.mov)), RN(f.fin, { fontStyle: 'bold' })]),
+                foot: [['Total', R(repDinero(t('ini'))), R(repDinero(t('ent'))), R(repDinero(t('sal'))), R(repDinero(t('mov'))), RN(t('fin'))]]
             });
-            const totalPend = pendientes.reduce((s,r) => {
-                const deudaBase = r.cat === '📅_cuotas' ? Math.abs(r.amt)/r.total_cuotas : (r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt));
-                return s + (deudaBase - (r.abonado || 0));
-            }, 0);
+        }
 
-            doc.autoTable({
-                startY: y,
-                head: [['Fecha', 'Descripcion', 'Categoria', 'Pendiente', 'Proximo Pago']],
-                body: pendRows,
-                foot: [['', '', 'TOTAL PENDIENTE', `-$${totalPend.toFixed(2)}`, '']],
-                margin: { left: mar, right: mar },
-                styles: { fontSize: 8, cellPadding: 3 },
-                headStyles: { fillColor: [239,68,68], textColor: BLANCO, fontStyle:'bold' },
-                footStyles: { fillColor: OSCURO, textColor: BLANCO, fontStyle:'bold' },
-                alternateRowStyles: { fillColor: [255,245,245] },
-                columnStyles: {
-                    0: { cellWidth: 22 },
-                    1: { cellWidth: 60 },
-                    2: { cellWidth: 38, cellPadding: { top: 3, bottom: 3, left: 9, right: 3 } },
-                    3: { cellWidth: 28, halign:'right', textColor: ROJO },
-                    4: { cellWidth: 36, halign:'center' }
-                },
+        // --- Por categoría ---
+        const porCategoria = (titulo, rs, total, col) => {
+            if (!rs.length) return;
+            const m = new Map();
+            rs.forEach(r => { const c = m.get(r.cat) || { r, n: 0, t: 0 }; c.n++; c.t += Math.abs(r.amt); m.set(r.cat, c); });
+            const filas = [...m.values()].sort((a, b) => b.t - a.t);
+            seccion(titulo);
+            tabla({
+                head: [['Categoría', { content: 'Movimientos', styles: { halign: 'center' } }, titR('Monto'), titR('% del total'), '']],
+                body: filas.map(c => Object.assign([txt(repCat(c.r)), { content: c.n, styles: { halign: 'center' } }, R(repDinero(c.t), { textColor: col, fontStyle: 'bold' }), R(`${(c.t / total * 100).toFixed(0)}%`), ''], { emoji: splitCatEmoji(c.r.cat).emoji, pct: c.t / total })),
+                foot: [['Total', { content: rs.length, styles: { halign: 'center' } }, R(repDinero(total)), R('100%'), '']],
+                columnStyles: { 0: { cellWidth: 55, cellPadding: { top: 2.2, bottom: 2.2, left: 9, right: 2 } }, 1: { cellWidth: 26 }, 2: { cellWidth: 28 }, 3: { cellWidth: 24 } },
                 didDrawCell: (d) => {
-                    if (d.section === 'body' && d.column.index === 2) {
-                        drawCellEmoji(doc, d.cell, pendCatEmojis[d.row.index]);
-                    }
+                    if (d.section !== 'body') return;
+                    if (d.column.index === 0) drawCellEmoji(doc, d.cell, d.row.raw.emoji);
+                    if (d.column.index === 4) { doc.setFillColor(...col); doc.rect(d.cell.x + 3, d.cell.y + d.cell.height / 2 - 1.2, Math.max(0.6, (d.cell.width - 6) * d.row.raw.pct), 2.4, 'F'); }
                 }
             });
-            y = doc.lastAutoTable.finalY + 10;
-        }
+        };
+        porCategoria('De dónde entró el dinero', entradas, totIn, VERDE);
+        porCategoria('En qué se fue el dinero', salidas, totOut, ROJO);
 
-        if (y > 240) { doc.addPage(); y = 20; }
-        doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...OSCURO);
-        doc.text('Observaciones de Auditoria', mar, y); y += 6;
+        // --- Pendientes ---
+        const pend = repPendientes(data);
+        const tablaPend = (titulo, ps, col, total) => {
+            if (!ps.length) return;
+            seccion(titulo);
+            tabla({
+                head: [['Fecha', 'Descripción', 'Cuenta', 'Vence', titR('Falta')]],
+                body: ps.map(p => [repFecha(p.r.date), txt(p.r.desc + (p.nota ? ` (${p.nota})` : '')), txt(repCuenta(p.r)),
+                    p.dias === null ? '' : { content: p.dias < 0 ? `${p.vence} (atrasado ${-p.dias} d)` : `${p.vence} (en ${p.dias} d)`, styles: p.dias < 5 ? { textColor: ROJO, fontStyle: 'bold' } : {} },
+                    R(repDinero(p.saldo), { textColor: col, fontStyle: 'bold' })]),
+                foot: [[{ content: total, colSpan: 4 }, R(repDinero(repSuma(ps, p => p.saldo)))]],
+                columnStyles: { 0: { cellWidth: 22 }, 2: { cellWidth: 28 }, 3: { cellWidth: 40 }, 4: { cellWidth: 26 } }
+            });
+        };
+        tablaPend('Lo que debes pagar', pend.debo, ROJO, 'Total por pagar');
+        tablaPend('Lo que te deben', pend.meDeben, VERDE, 'Total por cobrar');
 
-        const obs = [];
-        if (neto < 0) obs.push({ icon: '⚠', text: `Saldo neto negativo de -$${Math.abs(neto).toFixed(2)}. Los gastos superan los ingresos en el periodo.`, tipo:'alerta' });
-        else obs.push({ icon: '✓', text: `Saldo neto positivo de +$${neto.toFixed(2)}. Balance saludable en el periodo.`, tipo:'ok' });
-
-        if (parseFloat(pctGasto) > 85) obs.push({ icon: '⚠', text: `El gasto representa el ${pctGasto}% de los ingresos. Se recomienda revisar categorias de mayor gasto.`, tipo:'alerta' });
-        else obs.push({ icon: '✓', text: `El gasto representa el ${pctGasto}% de los ingresos. Dentro de margenes razonables.`, tipo:'ok' });
-
-        if (pendientes.length > 0) {
-            const totalPend2 = pendientes.reduce((s,r) => {
-                const db2 = r.cat === '📅_cuotas' ? Math.abs(r.amt)/r.total_cuotas : (r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt));
-                return s + (db2 - (r.abonado || 0));
-            }, 0);
-            obs.push({ icon: '⚠', text: `Existen ${pendientes.length} cargo(s) pendiente(s) por un total de -$${totalPend2.toFixed(2)}.`, tipo:'alerta' });
-        } else {
-            obs.push({ icon: '✓', text: 'Sin cargos pendientes en el periodo filtrado.', tipo:'ok' });
-        }
-
-        const topGasto = Object.entries(catMap).sort((a,b)=>b[1].gas-a[1].gas)[0];
-        if (topGasto && topGasto[1].gas > 0)
-            obs.push({ icon: '📌', text: `Categoria con mayor gasto: ${splitCatEmoji(topGasto[0]).label} ($${topGasto[1].gas.toFixed(2)}).`, tipo:'info' });
-
-        obs.forEach(o => {
-            const color = o.tipo === 'ok' ? VERDE : o.tipo === 'alerta' ? ROJO : AZUL;
-            doc.setDrawColor(...color);
-            doc.setLineWidth(0.3);
-            doc.roundedRect(mar, y, pageW - mar*2, 10, 2, 2, 'S');
-            doc.setFillColor(...color);
-            doc.rect(mar, y, 3, 10, 'F');
-            const iconImg = emojiToPNG(o.icon);
-            if (iconImg) doc.addImage(iconImg, 'PNG', mar + 5.5, y + 2.5, 5, 5);
-            doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...OSCURO);
-            doc.text(o.text, mar + 13, y + 6.5, { maxWidth: pageW - mar*2 - 16 });
-            y += 13;
+        // --- Detalle por mes ---
+        const conSaldo = !consolidado && !searchQ;
+        const extra = consolidado ? 'Cuenta' : 'Categoría';
+        const meses = new Map();
+        reales.forEach(r => { const k = r.date.slice(0, 7); meses.set(k, [...(meses.get(k) || []), r]); });
+        const cuerpo = [];
+        meses.forEach((rs, k) => {
+            const st = { fillColor: [219,234,254], fontStyle: 'bold' };
+            const ent = repSuma(rs.filter(r => r.amt > 0)), sal = -repSuma(rs.filter(r => r.amt < 0));
+            cuerpo.push([{ content: repMes(k), colSpan: consolidado ? 4 : 3, styles: st }, R(repDinero(ent), { ...st, textColor: VERDE }), R(repDinero(sal), { ...st, textColor: ROJO }), ...(conSaldo ? [{ content: '', styles: st }] : [])]);
+            rs.forEach(r => cuerpo.push(Object.assign([repFecha(r.date), txt(r.desc) || '-', txt(repCat(r)), ...(consolidado ? [txt(repCuenta(r))] : []),
+                R(r.amt > 0 ? repDinero(r.amt) : '', { textColor: VERDE }), R(r.amt < 0 ? repDinero(-r.amt) : '', { textColor: ROJO }),
+                ...(conSaldo ? [RN(saldoPorId.get(r.id), { textColor: OSCURO })] : [])], { emoji: splitCatEmoji(r.cat).emoji })));
         });
-
-        const pageCount = doc.internal.getNumberOfPages();
-        for (let p = 1; p <= pageCount; p++) {
-            doc.setPage(p);
-            doc.setDrawColor(220,220,220); doc.setLineWidth(0.3);
-            doc.line(mar, 290, pageW - mar, 290);
-            doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(150,150,150);
-            doc.text('Finanzas Daniel Pro — Generado automaticamente', mar, 294);
-            doc.text(`Pagina ${p} de ${pageCount}`, pageW - mar, 294, { align:'right' });
+        if (cuerpo.length) {
+            seccion('Detalle mes por mes', 'Del más antiguo al más reciente. La franja azul muestra el total del mes.');
+            tabla({
+                head: [['Fecha', 'Descripción', 'Categoría', ...(consolidado ? ['Cuenta'] : []), titR('Entró'), titR('Salió'), ...(conSaldo ? [titR('Saldo')] : [])]],
+                body: cuerpo,
+                foot: [[{ content: 'Total', colSpan: consolidado ? 4 : 3 }, R(repDinero(totIn)), R(repDinero(totOut)), ...(conSaldo ? [''] : [])]],
+                columnStyles: { 0: { cellWidth: 21 }, 2: { cellWidth: 38, cellPadding: { top: 2.2, bottom: 2.2, left: 8, right: 2 } }, 3: { cellWidth: 24 }, 4: { cellWidth: 24 }, 5: { cellWidth: 24 } },
+                didDrawCell: (d) => { if (d.section === 'body' && d.column.index === 2 && d.row.raw.emoji) drawCellEmoji(doc, d.cell, d.row.raw.emoji, 3.6); }
+            });
         }
 
-        const fname = `auditoria_${regAccFilter}_${start||'inicio'}_${end||'fin'}.pdf`;
-        doc.save(fname);
+        if (internos.pares.length) {
+            seccion('Movimientos entre tus cuentas', 'No son ingreso ni gasto: el dinero solo cambió de cuenta.');
+            tabla({
+                head: [['Fecha', 'Descripción', 'Salió de', 'Entró a', titR('Monto')]],
+                body: internos.pares.sort((a, b) => orden(a.de, b.de)).map(p => [repFecha(p.de.date), txt(p.de.desc), txt(repCuenta(p.de)), txt(repCuenta(p.a)), R(repDinero(p.a.amt))]),
+                columnStyles: { 0: { cellWidth: 22 }, 2: { cellWidth: 30 }, 3: { cellWidth: 30 }, 4: { cellWidth: 26 } }
+            });
+        }
+
+        const n = doc.internal.getNumberOfPages();
+        for (let p = 1; p <= n; p++) {
+            doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...GRIS);
+            doc.text('Finanzas Daniel Pro', M, 290); doc.text(`Página ${p} de ${n}`, W - M, 290, { align: 'right' });
+        }
+        doc.save(`finanzas_${regAccFilter}_${start || 'inicio'}_${end || todayLocalISO()}.pdf`);
+    }
+
+    /* ================= EXPORTAR EXCEL (con filtros) ================= */
+    function repCargarExcelJS() {
+        if (window.ExcelJS) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+            s.onload = resolve;
+            s.onerror = () => { s.remove(); reject(new Error('No se pudo cargar el generador de Excel. Revisa tu internet.')); };
+            document.head.appendChild(s);
+        });
+    }
+
+    async function exportExcel() {
+        const btn = document.getElementById('btnExcel');
+        btn.disabled = true;
+        try {
+            const all = (await gsGetLocal()).sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts);
+            if (!all.length) return alert('No hay registros para exportar.');
+            await repCargarExcelJS();
+            const { ids } = repInternos(all, all);
+            const wb = new ExcelJS.Workbook();
+            const DIN = '"$"#,##0.00;[Red]-"$"#,##0.00';
+            const relleno = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+            const fecha = (iso) => new Date(`${iso}T00:00:00Z`);
+            const cabecera = (row) => row.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = relleno('FF1E293B'); c.alignment = { vertical: 'middle' }; });
+            const r2 = (n) => Math.round(n * 100) / 100;
+
+            const res = wb.addWorksheet('Resumen');
+            const ws = wb.addWorksheet('Movimientos', { views: [{ state: 'frozen', ySplit: 4 }] });
+
+            // --- Movimientos ---
+            const movs = all.filter(r => Math.abs(r.amt) > 0.004);
+            const filas = movs.map(r => {
+                const int = ids.has(r.id);
+                return { r, tipo: int ? 'Entre cuentas' : (r.amt > 0 ? 'Entrada' : 'Salida'), ent: !int && r.amt > 0 ? r2(r.amt) : null, sal: !int && r.amt < 0 ? r2(-r.amt) : null, int: int ? r2(r.amt) : null };
+            });
+            const F = 5, L = Math.max(F, F + filas.length - 1);
+            const T = (k) => r2(repSuma(filas, f => f[k] || 0));
+            ws.getCell('A1').value = 'Usa las flechas ▼ de la fila 4 para filtrar. Los totales de la fila 2 se ajustan a lo que filtres.';
+            ws.getCell('A1').font = { italic: true, color: { argb: 'FF64748B' } };
+            ws.getCell('F2').value = 'Total de lo filtrado';
+            [['G', 'ent'], ['H', 'sal'], ['I', 'int']].forEach(([c, k]) => { ws.getCell(`${c}2`).value = { formula: `SUBTOTAL(109,${c}${F}:${c}${L})`, result: T(k) }; });
+            ws.getCell('J2').value = 'Diferencia';
+            ws.getCell('K2').value = { formula: 'G2-H2+I2', result: r2(T('ent') - T('sal') + T('int')) };
+            ['F', 'G', 'H', 'I', 'J', 'K'].forEach(c => { const x = ws.getCell(`${c}2`); x.font = { bold: true, size: 12 }; x.fill = relleno('FFDBEAFE'); x.numFmt = DIN; });
+            ws.getRow(4).values = ['Fecha', 'Mes', 'Cuenta', 'Tipo', 'Categoría', 'Descripción', 'Entró', 'Salió', 'Entre cuentas', 'Estado', 'Liquidado'];
+            cabecera(ws.getRow(4));
+            filas.forEach((f, i) => {
+                const row = ws.getRow(F + i), r = f.r;
+                row.values = [fecha(r.date), repMesCorto(r.date), repCuenta(r), f.tipo, repCat(r), r.desc, f.ent, f.sal, f.int, r.amt < 0 ? (r.status === 'paid' ? 'Pagado' : 'Pendiente') : '', r.paidDate ? fecha(r.paidDate) : null];
+                row.getCell(1).numFmt = row.getCell(11).numFmt = 'dd/mm/yyyy';
+                [7, 8, 9].forEach(c => { row.getCell(c).numFmt = DIN; });
+                row.getCell(7).font = { color: { argb: 'FF15803D' } };
+                row.getCell(8).font = { color: { argb: 'FFB91C1C' } };
+            });
+            [12, 10, 14, 15, 20, 38, 13, 13, 15, 13, 13].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+            ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: L, column: 11 } };
+
+            // --- Resumen (fórmulas ligadas a Movimientos) ---
+            const rango = (c) => `Movimientos!$${c}$${F}:$${c}$${L}`;
+            const bloque = (fila, titulo, col, claves, valor) => {
+                res.getCell(fila, 1).value = titulo; res.getCell(fila, 1).font = { bold: true, size: 13 };
+                res.getRow(fila + 1).values = [titulo.replace('Por ', '').replace(/^./, c => c.toUpperCase()), 'Entró', 'Salió', 'Entre cuentas', 'Diferencia'];
+                cabecera(res.getRow(fila + 1));
+                claves.forEach((k, i) => {
+                    const n = fila + 2 + i, fs = filas.filter(f => valor(f) === k), s = (c) => r2(repSuma(fs, f => f[c] || 0));
+                    const row = res.getRow(n);
+                    row.getCell(1).value = k;
+                    [['G', 'ent'], ['H', 'sal'], ['I', 'int']].forEach(([c, kk], j) => { row.getCell(2 + j).value = { formula: `SUMIFS(${rango(c)},${rango(col)},$A${n})`, result: s(kk) }; });
+                    row.getCell(5).value = { formula: `B${n}-C${n}+D${n}`, result: r2(s('ent') - s('sal') + s('int')) };
+                });
+                const a = fila + 2, b = a + claves.length - 1, row = res.getRow(b + 1);
+                row.getCell(1).value = 'Total';
+                [T('ent'), T('sal'), T('int'), r2(T('ent') - T('sal') + T('int'))].forEach((v, j) => { const c = 'BCDE'[j]; row.getCell(2 + j).value = { formula: `SUM(${c}${a}:${c}${b})`, result: v }; });
+                for (let c = 1; c <= 5; c++) { row.getCell(c).font = { bold: true }; row.getCell(c).fill = relleno('FFF1F5F9'); }
+                return b + 4;
+            };
+            const unicos = (fn) => [...new Set(filas.map(fn))];
+            const cuentas = REP_CUENTAS.map(getAccName);
+            let n = bloque(1, 'Por cuenta', 'C', unicos(f => repCuenta(f.r)).sort((a, b) => cuentas.indexOf(a) - cuentas.indexOf(b)), f => repCuenta(f.r));
+            n = bloque(n, 'Por mes', 'B', unicos(f => repMesCorto(f.r.date)).sort(), f => repMesCorto(f.r.date));
+            bloque(n, 'Por categoría', 'E', unicos(f => repCat(f.r)).sort(), f => repCat(f.r));
+            [24, 15, 15, 16, 15].forEach((w, i) => { res.getColumn(i + 1).width = w; if (i) res.getColumn(i + 1).numFmt = DIN; });
+
+            // --- Pendientes ---
+            const wp = wb.addWorksheet('Pendientes', { views: [{ state: 'frozen', ySplit: 1 }] });
+            const p = repPendientes(all);
+            wp.addRow(['Fecha', 'Tipo', 'Cuenta', 'Descripción', 'Detalle', 'Vence', 'Días', 'Falta']);
+            cabecera(wp.getRow(1));
+            [...p.debo, ...p.meDeben].forEach(x => {
+                const row = wp.addRow([fecha(x.r.date), x.meDeben ? 'Me deben' : 'Debo pagar', repCuenta(x.r), x.r.desc, x.nota, x.vence, x.dias, r2(x.saldo)]);
+                row.getCell(1).numFmt = 'dd/mm/yyyy'; row.getCell(8).numFmt = DIN;
+            });
+            [12, 13, 14, 38, 16, 12, 8, 13].forEach((w, i) => { wp.getColumn(i + 1).width = w; });
+            wp.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, wp.rowCount), column: 8 } };
+
+            const buf = await wb.xlsx.writeBuffer();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+            a.download = `finanzas_${todayLocalISO()}.xlsx`;
+            a.click();
+        } catch (e) {
+            alert(`No se pudo crear el Excel: ${e.message}`);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    /* ================= RESPALDO JSON ================= */
+    function openJsonModal() {
+        document.getElementById('modalContent').innerHTML = `
+            <h3>Respaldo JSON</h3>
+            <button class="btn-save" onclick="closeModal(); exportData();">📤 Descargar respaldo</button>
+            <button class="btn-save" style="margin-top:10px; background:var(--text-dark);" onclick="const f = document.getElementById('fileInput'); f.value = ''; f.click(); closeModal();">📥 Importar respaldo</button>
+            <p style="font-size:0.8rem; color:#991b1b; text-align:center;">Importar reemplaza todos los registros de este dispositivo.</p>
+            <button onclick="closeModal()" style="width:100%; border:none; background:none; color:gray; cursor:pointer; padding:10px;">Cancelar</button>`;
+        document.getElementById('modalGeneric').classList.add('show');
     }
 
     /* ================= MÓDULO WHATSAPP ================= */
@@ -2715,6 +2746,11 @@
     }
 
     document.getElementById('ah_date').value = todayLocalISO();
+
+    /* ================= PWA ================= */
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('PWA:', e));
+    // Pide al navegador que no borre los datos locales para liberar espacio
+    navigator.storage?.persist?.();
 </script>
 </body>
 </html>
