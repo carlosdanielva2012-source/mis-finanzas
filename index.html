@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Finanzas Daniel Pro - v3.8</title>
+    <title>Mis Finanzas</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -85,7 +85,7 @@
         .btn-pdf-top:active { transform: scale(0.97); }
 
         /* --- Selector Consolidado de Cuentas en Registros --- */
-        .reg-acc-pills { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin-bottom: 12px; background: #f1f5f9; padding: 5px; border-radius: 12px; }
+        .reg-acc-pills { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin-bottom: 12px; background: #f1f5f9; padding: 5px; border-radius: 12px; }
         .reg-acc-pill { border: none; background: transparent; padding: 7px 1px; border-radius: 9px; font-size: 0.66rem; line-height: 1.6; font-weight: 700; color: #64748b; cursor: pointer; transition: all 0.18s; text-align: center; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
         @media (min-width: 640px) { .reg-acc-pill { white-space: nowrap; font-size: 0.8rem; } }
         .reg-actions { display: flex; gap: 6px; }
@@ -229,8 +229,8 @@
         <!-- 3 botones directos: Personal, Agrícola, Cuscatlán + Rueda dentada -->
         <div class="acc-selector">
             <button onclick="selectAccount('personal')" id="btnAcc_personal" class="acc-btn active">Personal</button>
-            <button onclick="selectAccount('agricola')" id="btnAcc_agricola" class="acc-btn">Agrícola</button>
-            <button onclick="selectAccount('cuscatlan')" id="btnAcc_cuscatlan" class="acc-btn">Cuscatlán</button>
+            <button onclick="selectAccount('agricola')" id="btnAcc_agricola" class="acc-btn">Tarjeta 1</button>
+            <button onclick="selectAccount('cuscatlan')" id="btnAcc_cuscatlan" class="acc-btn">Tarjeta 2</button>
             <button onclick="openSettings()" class="acc-gear-btn" title="Configurar cuenta seleccionada">⚙️</button>
         </div>
 
@@ -293,8 +293,8 @@
                 <button class="reg-acc-pill active" id="regAcc_all" onclick="setRegAccFilter('all')">🌐&#10;Todas</button>
                 <button class="reg-acc-pill" id="regAcc_personal" onclick="setRegAccFilter('personal')">👤&#10;Personal</button>
                 <button class="reg-acc-pill" id="regAcc_ahorro" onclick="setRegAccFilter('ahorro')">🐷&#10;Ahorro</button>
-                <button class="reg-acc-pill" id="regAcc_agricola" onclick="setRegAccFilter('agricola')">🏦&#10;Agrícola</button>
-                <button class="reg-acc-pill" id="regAcc_cuscatlan" onclick="setRegAccFilter('cuscatlan')">💳&#10;Cuscatlán</button>
+                <button class="reg-acc-pill" id="regAcc_agricola" onclick="setRegAccFilter('agricola')">🏦&#10;Tarjeta 1</button>
+                <button class="reg-acc-pill" id="regAcc_cuscatlan" onclick="setRegAccFilter('cuscatlan')">💳&#10;Tarjeta 2</button>
             </div>
 
             <div class="search-box">
@@ -384,7 +384,7 @@
                     <div class="nest-col">
                         <div class="nest-col-head col-agricola">
                             <div>
-                                <div id="nestColTitle_agricola" style="font-weight:800; font-size:0.9rem;">🏦 Agrícola</div>
+                                <div id="nestColTitle_agricola" style="font-weight:800; font-size:0.9rem;">🏦 Tarjeta 1</div>
                                 <div id="nestCount_agricola" style="font-size:0.7rem; opacity:0.85;">0 movs</div>
                             </div>
                             <div id="nestBal_agricola" style="font-weight:900; font-size:0.95rem;">$0.00</div>
@@ -395,7 +395,7 @@
                     <div class="nest-col">
                         <div class="nest-col-head col-cuscatlan">
                             <div>
-                                <div id="nestColTitle_cuscatlan" style="font-weight:800; font-size:0.9rem;">💳 Cuscatlán</div>
+                                <div id="nestColTitle_cuscatlan" style="font-weight:800; font-size:0.9rem;">💳 Tarjeta 2</div>
                                 <div id="nestCount_cuscatlan" style="font-size:0.7rem; opacity:0.85;">0 movs</div>
                             </div>
                             <div id="nestBal_cuscatlan" style="font-weight:900; font-size:0.95rem;">$0.00</div>
@@ -499,8 +499,8 @@
     const defaultAccountSettings = {
         personal: { name: 'Personal' },
         ahorro: { name: 'Ahorro' },
-        agricola: { name: 'Agrícola', cutDay: 9, payDay: 6, limit: 400 },
-        cuscatlan: { name: 'Cuscatlán', cutDay: 9, payDay: 6, limit: 810 }
+        agricola: { name: 'Tarjeta 1', cutDay: 15, payDay: 5, limit: 500 },
+        cuscatlan: { name: 'Tarjeta 2', cutDay: 15, payDay: 5, limit: 500 }
     };
     function loadSettings() {
         let saved = {};
@@ -543,12 +543,13 @@
         const cP = document.getElementById('nestColTitle_personal'); if (cP) cP.textContent = `👤 ${nP}`;
         const cA = document.getElementById('nestColTitle_agricola'); if (cA) cA.textContent = `🏦 ${nA}`;
         const cC = document.getElementById('nestColTitle_cuscatlan'); if (cC) cC.textContent = `💳 ${nC}`;
+        syncTarjetasUI();
 
         updateUIColors();
     }
 
     const request = indexedDB.open("FinanzasDanielDB", 2);
-    request.onsuccess = (e) => { db = e.target.result; refresh(); init(); };
+    request.onsuccess = (e) => { db = e.target.result; refresh(); init(); iniciarUsuario(); };
     request.onupgradeneeded = (e) => { 
         let d = e.target.result; 
         if(!d.objectStoreNames.contains("trans")) d.createObjectStore("trans", { keyPath: "id", autoIncrement: true });
@@ -687,7 +688,7 @@
             <p style="color:#64748b; font-size:0.85rem; margin-top:-6px;">Personaliza el nombre${isCredit ? ', límite y fechas de corte y pago' : ''} de esta cuenta.</p>
             <div class="form-group">
                 <label class="form-label">Nombre de la cuenta</label>
-                <input type="text" id="cfg_name" class="input-ctrl" value="${getAccName(activeKey)}" maxlength="24" placeholder="Ej: Personal, Agrícola...">
+                <input type="text" id="cfg_name" class="input-ctrl" value="${getAccName(activeKey)}" maxlength="24" placeholder="Ej: Personal, Visa...">
             </div>
             ${isCredit ? `
             <div class="form-group">
@@ -706,6 +707,7 @@
                 💡 Ej: Corte día 9 → compras antes del 9 pagan el día 6 del mes siguiente. Compras después del 9 pagan el día 6 en dos meses.
             </div>` : ''}
             <button onclick="applySettings('${activeKey}')" class="btn-save">Guardar Configuración</button>
+            <button onclick="openSetup()" style="width:100%; border:1px solid #e2e8f0; border-radius:12px; padding:13px; margin-top:10px; background:#f8fafc; font-weight:700; color:#475569; cursor:pointer;">💳 Agregar o quitar tarjetas</button>
             <button onclick="closeModal()" style="width:100%;border:none;margin-top:10px;color:gray;background:none;cursor:pointer;">Cancelar</button>`;
         document.getElementById('modalGeneric').classList.add('show');
     }
@@ -738,7 +740,7 @@
     function updateCats() {
         const s = document.getElementById('f_cat'); s.innerHTML = '';
         const c = curAcc === 'personal' ? 
-            [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'💰_ahorro',t:'💰 Pasar a Ahorro'},{v:'💵_quincena',t:'💵 Quincena'},{v:'🏦_prestamo',t:'🏦 Préstamo (me deben)'},{v:'🫴_debo',t:'🫴 Debo (yo debo)'},{v:'🤑_pago_prestamo',t:'🤑 Pago Préstamo'},{v:'💳_pago_tarjeta',t:'💳 Pago Tarjeta'}] :
+            [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'💰_ahorro',t:'💰 Pasar a Ahorro'},{v:'💵_quincena',t:'💵 Quincena'},{v:'🏦_prestamo',t:'🏦 Préstamo (me deben)'},{v:'🫴_debo',t:'🫴 Debo (yo debo)'},{v:'🤑_pago_prestamo',t:'🤑 Pago Préstamo'},...(TARJETAS.some(tarjetaActiva) ? [{v:'💳_pago_tarjeta',t:'💳 Pago Tarjeta'}] : [])] :
             [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'📅_cuotas',t:'📅 Cuotas'},{v:'💳_pago',t:'💳 Pago'}];
         c.forEach(x => { let o = document.createElement('option'); o.value = x.v; o.innerText = x.t; s.appendChild(o); });
     }
@@ -2112,7 +2114,7 @@
         const n = doc.internal.getNumberOfPages();
         for (let p = 1; p <= n; p++) {
             doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...GRIS);
-            doc.text('Finanzas Daniel Pro', M, 290); doc.text(`Página ${p} de ${n}`, W - M, 290, { align: 'right' });
+            doc.text('Mis Finanzas', M, 290); doc.text(`Página ${p} de ${n}`, W - M, 290, { align: 'right' });
         }
         doc.save(`finanzas_${regAccFilter}_${start || 'inicio'}_${end || todayLocalISO()}.pdf`);
     }
@@ -2433,7 +2435,7 @@
     const GS_SCOPE = 'https://www.googleapis.com/auth/drive.file';
     const GS_FILE = 'Mis Finanzas - Datos';
     const GS_COLS = ['id','date','desc','cat','amt','acc','subAcc','status'];
-    let gsToken = null, gsTokenExp = 0, gsClient = null, gsBusy = false;
+    let gsToken = null, gsTokenExp = 0, gsClient = null, gsBusy = false, gsElegirCuenta = false, gsCuenta = null;
 
     // Debe llamarse directo desde el toque del botón, o el navegador bloquea la ventana.
     function gsGetToken() {
@@ -2451,7 +2453,7 @@
                 },
                 error_callback: (e) => reject(new Error(e.type === 'popup_failed_to_open' ? 'El navegador bloqueó la ventana de Google.' : 'Se cerró la ventana de Google.'))
             });
-            gsClient.requestAccessToken();
+            gsClient.requestAccessToken(gsElegirCuenta ? { prompt: 'select_account' } : {});
         });
     }
 
@@ -2515,7 +2517,19 @@
         const el = document.getElementById('gsStatus');
         if (!el) return;
         const st = gsLoadState();
-        el.textContent = msg || (st.at ? `Última sincronización: ${new Date(st.at).toLocaleString('es-SV')}` : 'Aún no sincronizado con Google Sheets');
+        el.textContent = msg || (st.at ? `Última sincronización: ${new Date(st.at).toLocaleString('es-SV')}${st.cuenta ? ` · ${st.cuenta.email}` : ''}` : 'Aún no sincronizado con Google Sheets');
+    }
+
+    // Cada dispositivo guarda los registros de una sola persona: avisa si se entra con otra cuenta.
+    async function gsConfirmarCuenta() {
+        const { user } = await gsApi('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,permissionId)');
+        gsCuenta = { id: user.permissionId, email: user.emailAddress };
+        const st = gsLoadState();
+        gsElegirCuenta = false;
+        if (!st.cuenta || st.cuenta.id === gsCuenta.id) return true;
+        if (confirm(`⚠️ OTRA CUENTA DE GOOGLE\n\nEste dispositivo se sincroniza con ${st.cuenta.email} y entraste con ${gsCuenta.email}.\n\nSi continúas, los registros de una persona pueden quedar en la cuenta de la otra. ¿Continuar con ${gsCuenta.email}?`)) return true;
+        gsToken = null; gsElegirCuenta = true; // la próxima vez Google deja elegir la cuenta
+        return false;
     }
 
     async function gsRun(label, fn) {
@@ -2525,7 +2539,7 @@
             const auth = gsGetToken();
             gsShowStatus(label);
             await auth;
-            await fn();
+            if (await gsConfirmarCuenta()) await fn();
         } catch (e) {
             alert(`No se pudo sincronizar: ${e.message}`);
         } finally {
@@ -2537,7 +2551,8 @@
     function gsUpload() {
         gsRun('Subiendo…', async () => {
             const records = await gsGetLocal();
-            const state = gsLoadState();
+            let state = gsLoadState();
+            if (state.cuenta && state.cuenta.id !== gsCuenta.id) state = {}; // lo sincronizado con otra cuenta no cuenta aquí
             let fileId = await gsFindFile();
             const isNew = !fileId;
             if (isNew) fileId = await gsCreateFile();
@@ -2557,7 +2572,7 @@
             ];
             await gsApi(`${gsSheetUrl(fileId)}:batchUpdate`, { method: 'POST', body: JSON.stringify({ requests: [...write(1, rows, GS_COLS.length + 1), ...write(2, cfg, 2)] }) });
 
-            gsSaveState({ version, at: Date.now(), hash: gsHash(records, accountSettings) });
+            gsSaveState({ cuenta: gsCuenta, version, at: Date.now(), hash: gsHash(records, accountSettings) });
             alert(`✅ Subidos ${records.length} registros a Google Sheets.`);
         });
     }
@@ -2577,7 +2592,8 @@
                 throw new Error(`La hoja está incompleta o fue modificada (${incoming.length} de ${remote.count} registros). No se cambió nada.`);
 
             const local = await gsGetLocal();
-            const state = gsLoadState();
+            let state = gsLoadState();
+            if (state.cuenta && state.cuenta.id !== gsCuenta.id) state = {}; // lo sincronizado con otra cuenta no cuenta aquí
             const unsaved = local.length && state.hash !== gsHash(local, accountSettings);
             if (!confirm(`${unsaved ? '⚠️ Este dispositivo tiene cambios SIN SUBIR que se perderán.\n\n' : ''}Se reemplazarán ${local.length} registros locales por ${incoming.length} de la hoja.${local.length ? '\nAntes se descargará un respaldo JSON.' : ''}\n\n¿Continuar?`)) return;
 
@@ -2600,7 +2616,7 @@
                 for (const key of Object.keys(defaultAccountSettings)) accountSettings[key] = { ...defaultAccountSettings[key], ...(remote.settings[key] || {}) };
                 saveSettings();
             }
-            gsSaveState({ version: remote.version, at: Date.now(), hash: gsHash(incoming, accountSettings) });
+            gsSaveState({ cuenta: gsCuenta, version: remote.version, at: Date.now(), hash: gsHash(incoming, accountSettings) });
             alert(`✅ Bajados ${incoming.length} registros.`);
             location.reload();
         });
@@ -2752,6 +2768,79 @@
     }
 
     document.getElementById('ah_date').value = todayLocalISO();
+
+    /* ================= BIENVENIDA Y TARJETAS DE CADA PERSONA ================= */
+    const TARJETAS = ['agricola', 'cuscatlan']; // claves internas; el nombre visible lo pone cada persona
+    const tarjetaActiva = (k) => !accountSettings[k]?.hidden;
+
+    function syncTarjetasUI() {
+        TARJETAS.forEach(k => {
+            const ver = tarjetaActiva(k);
+            ['btnAcc_', 'regAcc_'].forEach(p => document.getElementById(p + k).classList.toggle('hidden', !ver));
+            document.getElementById('nestCol_' + k).parentElement.classList.toggle('hidden', !ver);
+        });
+        if (!tarjetaActiva(curSub)) curSub = TARJETAS.find(tarjetaActiva) || curSub;
+    }
+
+    async function openSetup(esInicio = false) {
+        const usadas = new Set((await gsGetLocal()).filter(r => r.acc === 'corriente').map(getAccountKey));
+        const bloque = (k, i) => {
+            const c = accountSettings[k], ver = tarjetaActiva(k);
+            return `<div style="border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-bottom:10px;">
+                <label style="display:flex; align-items:center; gap:10px; font-weight:700;">
+                    <input type="checkbox" id="su_on_${k}" style="width:20px; height:20px;" ${ver ? 'checked' : ''} ${usadas.has(k) ? 'disabled' : ''}
+                        onchange="document.getElementById('su_box_${k}').classList.toggle('hidden', !this.checked)"> Uso tarjeta de crédito ${i + 1}</label>
+                ${usadas.has(k) ? '<small style="color:#64748b;">Tiene registros, por eso no se puede quitar.</small>' : ''}
+                <div id="su_box_${k}" class="${ver ? '' : 'hidden'}" style="margin-top:10px;">
+                    <label class="form-label">Nombre</label><input type="text" id="su_name_${k}" class="input-ctrl" maxlength="24" placeholder="Ej: Visa" value="${ahEsc(getAccName(k))}">
+                    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:10px;">
+                        <div><label class="form-label">Límite $</label><input type="number" id="su_limit_${k}" class="input-ctrl" inputmode="decimal" min="1" value="${getAccLimit(k)}"></div>
+                        <div><label class="form-label">Día corte</label><input type="number" id="su_cut_${k}" class="input-ctrl" inputmode="numeric" min="1" max="31" value="${c.cutDay}"></div>
+                        <div><label class="form-label">Día pago</label><input type="number" id="su_pay_${k}" class="input-ctrl" inputmode="numeric" min="1" max="31" value="${c.payDay}"></div>
+                    </div>
+                </div></div>`;
+        };
+        document.getElementById('modalContent').innerHTML = `
+            <h3>${esInicio ? '👋 Bienvenido a Mis Finanzas' : '💳 Mis tarjetas'}</h3>
+            ${esInicio ? `<p style="font-size:0.85rem; color:#64748b;">Tus registros se guardan en este dispositivo. Al tocar "Subir a Sheets" se copian a tu propio Google Drive.</p>
+            <button class="gs-btn gs-down" style="width:100%; margin-bottom:14px;" onclick="gsDownload()">⬇ Ya la uso en otro dispositivo: bajar mis datos</button>` : ''}
+            ${TARJETAS.map(bloque).join('')}
+            <button class="btn-save" onclick="saveSetup()">${esInicio ? 'Empezar' : 'Guardar'}</button>
+            ${esInicio ? '' : '<button onclick="closeModal()" style="width:100%; border:none; margin-top:10px; color:gray; background:none; cursor:pointer;">Cancelar</button>'}`;
+        document.getElementById('modalGeneric').classList.add('show');
+    }
+
+    function saveSetup() {
+        const val = (campo, k) => document.getElementById(`su_${campo}_${k}`).value.trim();
+        const nuevos = {}, nombres = [getAccName('personal'), getAccName('ahorro')].map(n => n.toLowerCase());
+        for (const k of TARJETAS) {
+            if (!document.getElementById('su_on_' + k).checked) { nuevos[k] = { ...accountSettings[k], hidden: true }; continue; }
+            const name = val('name', k), limit = parseFloat(val('limit', k)), cutDay = parseInt(val('cut', k)), payDay = parseInt(val('pay', k));
+            if (!name) return alert('Escribe el nombre de la tarjeta.');
+            if (nombres.includes(name.toLowerCase())) return alert(`Ya hay otra cuenta llamada "${name}". Usa un nombre distinto.`);
+            if (!(limit > 0)) return alert(`Revisa el límite de ${name}.`);
+            if (!(cutDay >= 1 && cutDay <= 31 && payDay >= 1 && payDay <= 31)) return alert(`Los días de corte y pago de ${name} deben estar entre 1 y 31.`);
+            nombres.push(name.toLowerCase());
+            nuevos[k] = { name, limit, cutDay, payDay, hidden: false };
+        }
+        Object.assign(accountSettings, nuevos);
+        saveSettings();
+        syncAccountNamesUI();
+        selectAccount(curAcc === 'corriente' && tarjetaActiva(curSub) ? curSub : 'personal');
+        if (regAccFilter !== 'all') setRegAccFilter('all');
+        closeModal();
+    }
+
+    async function iniciarUsuario() {
+        if (localStorage.getItem('finDanielSettings')) return;
+        if (!(await gsGetLocal()).length) return openSetup(true);
+        // Ya usaba la app sin haber tocado la configuración: conserva los valores con los que venía
+        accountSettings.agricola = { name: 'Agrícola', cutDay: 9, payDay: 6, limit: 400 };
+        accountSettings.cuscatlan = { name: 'Cuscatlán', cutDay: 9, payDay: 6, limit: 810 };
+        saveSettings();
+        syncAccountNamesUI();
+        refresh();
+    }
 
     /* ================= PWA ================= */
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('PWA:', e));
