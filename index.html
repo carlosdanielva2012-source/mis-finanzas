@@ -549,7 +549,7 @@
     }
 
     const request = indexedDB.open("FinanzasDanielDB", 2);
-    request.onsuccess = (e) => { db = e.target.result; refresh(); init(); iniciarUsuario(); };
+    request.onsuccess = (e) => { db = e.target.result; repararGuardados().then(() => { refresh(); init(); iniciarUsuario(); }); };
     request.onupgradeneeded = (e) => { 
         let d = e.target.result; 
         if(!d.objectStoreNames.contains("trans")) d.createObjectStore("trans", { keyPath: "id", autoIncrement: true });
@@ -785,9 +785,8 @@
             }
 
             pending.forEach(r => {
-                let totalDeuda = r.cat === '📅_cuotas' ? (Math.abs(r.amt)/r.total_cuotas) : (r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt));
                 let yaPagado = r.abonado || 0;
-                let saldoPendiente = totalDeuda - yaPagado;
+                let saldoPendiente = saldoDe(r);
                 let venc = (r.acc === 'corriente') ? getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc) : null;
                 let debtTag = r.cat === '🫴_debo' ? '<span style="background:#fee2e2;color:#991b1b;font-size:0.6rem;font-weight:900;padding:1px 5px;border-radius:5px;">YO DEBO</span>' : (r.cat === '🏦_prestamo' ? '<span style="background:#dbeafe;color:#1d4ed8;font-size:0.6rem;font-weight:900;padding:1px 5px;border-radius:5px;">ME DEBEN</span>' : '');
 
@@ -805,11 +804,12 @@
                     </div>
                     <div id="row_${r.id}" style="display:none; margin-top:8px; padding:8px; background:#f8fafc; border-radius:8px; align-items:center; gap:8px;">
                         <label style="font-size:0.8rem;color:#64748b;flex:1;">Monto a abonar:</label>
-                        <input type="number" id="amt_${r.id}" class="input-ctrl" 
+                        <input type="text" id="amt_${r.id}" class="input-ctrl" autocomplete="off" placeholder="0.00"
                                style="width:110px; padding:8px; font-size:0.95rem; font-weight:bold; text-align:right;"
-                               inputmode="decimal" step="0.01" min="0.01" max="${saldoPendiente.toFixed(2)}" 
+                               inputmode="numeric" data-max="${saldoPendiente.toFixed(2)}"
                                value="${saldoPendiente.toFixed(2)}"
-                               oninput="updateItemAmt(${r.id})">
+                               onfocus="abonoFocus(this)" onblur="abonoBlur(this, ${r.id})"
+                               oninput="formatMoneyInput(this); updateItemAmt(${r.id})">
                     </div>`;
                 list.appendChild(d);
             });
@@ -849,17 +849,22 @@
     }
 
     function recalcTotal() {
-        tSum = Object.values(selAmounts).reduce((s,v) => s + v, 0);
+        tSum = c2(Object.values(selAmounts).reduce((s,v) => s + v, 0));
         const el = document.getElementById('manualSum');
         if (el) el.textContent = `$${tSum.toFixed(2)}`;
     }
 
     function applyCon() { 
         if (selIds.length === 0) { alert("Selecciona al menos un ítem."); return; }
+        for (const id of selIds) {
+            const max = parseFloat(document.getElementById(`amt_${id}`).dataset.max), nombre = selNames[selIds.indexOf(id)];
+            if (!(selAmounts[id] >= 0.01)) return alert(`Escribe el monto a abonar de "${nombre}".`);
+            if (c2(selAmounts[id]) > max) return alert(`El abono de "${nombre}" supera lo pendiente ($${max.toFixed(2)}).`);
+        }
 
         conNetSigned = selIds.reduce((s, id) => {
             const amt = selAmounts[id] || 0;
-            return s + (selCatsMap[id] === '🫴_debo' ? -amt : amt);
+            return c2(s + (selCatsMap[id] === '🫴_debo' ? -amt : amt));
         }, 0);
 
         document.getElementById('f_amt').value = tSum.toFixed(2);
@@ -875,7 +880,7 @@
     function doSave() {
         const d = document.getElementById('f_date').value, de = document.getElementById('f_desc').value,
               ca = document.getElementById('f_cat').value, am = parseFloat(document.getElementById('f_amt').value);
-        if(!de || isNaN(am)) return alert("Datos incompletos");
+        if(!d || !de || isNaN(am)) return alert("Datos incompletos");
 
         const tx = db.transaction("trans", "readwrite"), st = tx.objectStore("trans");
 
@@ -924,29 +929,7 @@
                 st.get(id).onsuccess = (e) => {
                     let res = e.target.result;
                     if(!res) return;
-                    let deudaTotal = res.cat === '📅_cuotas' ? (Math.abs(res.amt)/res.total_cuotas) : (res.cat === '🫴_debo' ? (res.debtAmt||0) : Math.abs(res.amt));
-                    let yaAbonado = res.abonado || 0;
-                    let pendiente = deudaTotal - yaAbonado;
-
-                    if (montoAplicar >= pendiente) {
-                        if (res.cat === '📅_cuotas') {
-                            res.cuotas_pagadas++;
-                            res.abonado = 0;
-                            if(res.cuotas_pagadas >= res.total_cuotas) res.status = 'paid';
-                        } else {
-                            res.status = 'paid';
-                            res.abonado = pendiente;
-                        }
-                    } else {
-                        res.abonado = yaAbonado + montoAplicar;
-                    }
-
-                    res.lastPaymentDate = d;
-                    res.lastPaymentTs = Date.now();
-                    if (res.status === 'paid') { res.paidDate = d; res.paidTs = res.lastPaymentTs; }
-                    if (!Array.isArray(res.historialPagos)) res.historialPagos = [];
-                    res.historialPagos.push({ date: d, ts: res.lastPaymentTs, monto: montoAplicar, desc: de, acc: curAcc });
-
+                    aplicarAbono(res, montoAplicar, { date: d, ts: Date.now(), desc: de, acc: curAcc });
                     st.put(res);
                 };
             });
@@ -1347,7 +1330,7 @@
                 let liqLine = '';
                 if ((r.amt < 0 || isDebo)) {
                     if (r.status === 'paid' && r.paidDate) liqLine = `<br><small style="color:#166534;">✅ Liquidado: ${r.paidDate}</small>`;
-                    else if (r.lastPaymentDate) liqLine = `<br><small style="color:#b45309;">⏳ Último abono: ${r.lastPaymentDate}</small>`;
+                    else if (r.lastPaymentDate) liqLine = `<br><small style="color:#b45309;">⏳ ${r.abonado > 0 ? `Abonado $${c2(r.abonado).toFixed(2)} · Falta $${saldoDe(r).toFixed(2)}` : 'Último abono'} (${r.lastPaymentDate})</small>`;
                 }
 
                 const saldoLabel = regAccFilter === 'all' ? 'Global' : 'Saldo';
@@ -1398,7 +1381,9 @@
         const searchQ = (document.getElementById('nestSearch')?.value || '').trim();
 
         db.transaction("trans", "readonly").objectStore("trans").getAll().onsuccess = (e) => {
-            const all = e.target.result.filter(r => r.acc !== 'ahorro');
+            const todos = e.target.result, abonosIdx = indiceAbonos(todos);
+            const quedoDebiendo = (pago, kidId) => { const a = (abonosIdx.get(kidId) || []).find(x => x.p.id === pago.id); return a && a.despues !== null ? a.despues : null; };
+            const all = todos.filter(r => r.acc !== 'ahorro');
             nestCurrentAllMap = new Map(all.map(r => [r.id, r]));
 
             // Saldos totales globales por cuenta
@@ -1440,7 +1425,8 @@
                         if (!kid) return;
                         const kidTotal = kid.cat === '🫴_debo' ? (kid.debtAmt || 0) : (Math.abs(kid.amt) / (kid.total_cuotas || 1));
                         const applied = (r.kidAmounts && r.kidAmounts[kidId] !== undefined) ? r.kidAmounts[kidId] : kidTotal;
-                        const isPartial = applied < kidTotal - 0.005 || kid.status === 'pending';
+                        const queda = quedoDebiendo(r, kidId);
+                        const isPartial = queda === null ? applied < kidTotal - 0.005 : queda > 0;
                         links.push({ from: r.id, to: kidId, type: isPartial ? 'partial' : 'paid', amt: applied });
                         connectedIds.add(r.id);
                         connectedIds.add(kidId);
@@ -1518,7 +1504,8 @@
                             if (!kid) return;
                             const kidTotal = kid.cat === '🫴_debo' ? (kid.debtAmt || 0) : (Math.abs(kid.amt) / (kid.total_cuotas || 1));
                             const applied = (r.kidAmounts && r.kidAmounts[kId] !== undefined) ? r.kidAmounts[kId] : kidTotal;
-                            const isPartial = applied < kidTotal - 0.005;
+                            const queda = quedoDebiendo(r, kId);
+                            const isPartial = queda === null ? applied < kidTotal - 0.005 : queda > 0;
                             nestedHTML += `<div class="nest-child-row ${isPartial ? 'partial' : ''}">
                                 <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">↳ ${kid.desc}</span>
                                 <b style="white-space:nowrap; color:${isPartial ? '#b45309' : '#047857'};">$${applied.toFixed(2)}</b>
@@ -1685,6 +1672,101 @@
         }
     });
 
+    /* ================= ABONOS: CÁLCULO ÚNICO PARA TODA LA APP ================= */
+    // Todo se redondea a centavos: sin esto, 444.04 - 40.36 - 40.36 - 363.32 deja 0.00000000000006 "pendiente".
+    const c2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const saldoDe = (r) => Math.max(0, c2(deudaDe(r) - (r.abonado || 0)));
+    const esLiquidable = (r) => r.cat === '🫴_debo' || (r.amt < 0 && (r.cat === '🏦_prestamo' ||
+        (r.acc === 'corriente' && ['🛒_dia_a_dia', '📉_pasivo', '🍕_recreacion', '📅_cuotas'].includes(r.cat))));
+    const deudaCompleta = (r) => r.cat === '🫴_debo' ? c2(r.debtAmt) : c2(Math.abs(r.amt));
+
+    // Un pago de tarjeta se guarda dos veces: sale de una cuenta (original) y entra en la tarjeta (espejo).
+    function originalDeEspejo(m, all) {
+        if (!m.isMirror) return null;
+        if (m.transferId) return all.find(x => x.transferId === m.transferId && !x.isMirror) || null;
+        const dif = (x) => Math.abs((x.ts || 0) - (m.ts || 0));
+        return all.filter(x => !x.isMirror && x.cat === '💳_pago_tarjeta' && x.acc === (m.originAcc || 'personal') && x.date === m.date &&
+            dif(x) <= 5000 && JSON.stringify(x.kids || []) === JSON.stringify(m.kids || [])).sort((a, b) => dif(a) - dif(b))[0] || null;
+    }
+    const parejaDe = (r, all) => r.isMirror ? originalDeEspejo(r, all) : (all.find(m => m.isMirror && originalDeEspejo(m, all)?.id === r.id) || null);
+
+    // Para cada deuda: sus abonos en orden, con lo que se debía antes y después de cada uno.
+    function indiceAbonos(all) {
+        const porId = new Map(all.map(r => [r.id, r])), idx = new Map();
+        [...all].sort((a, b) => a.ts - b.ts).forEach(p => {
+            if (!p.kids?.length || originalDeEspejo(p, all)) return;
+            p.kids.forEach(k => { if (porId.has(k)) idx.set(k, [...(idx.get(k) || []), { p, monto: p.kidAmounts?.[k] === undefined ? null : c2(p.kidAmounts[k]) }]); });
+        });
+        idx.forEach((lista, k) => {
+            const r = porId.get(k), total = deudaCompleta(r);
+            // Pagos antiguos no guardaban el monto por ítem: si falta uno solo y la deuda está pagada, se deduce
+            const sinMonto = lista.filter(a => a.monto === null);
+            const resto = c2(total - repSuma(lista, a => a.monto || 0));
+            if (sinMonto.length === 1 && r.status === 'paid' && resto > 0) sinMonto[0].monto = resto;
+            const utiles = lista.filter(a => a.monto === null || a.monto > 0);
+            let debe = total;
+            utiles.forEach(a => {
+                a.antes = debe;
+                if (a.monto === null) debe = null;
+                else if (debe !== null) debe = Math.max(0, c2(debe - a.monto));
+                a.despues = debe;
+            });
+            idx.set(k, utiles);
+        });
+        return idx;
+    }
+
+    function origenAbono(p, all) {
+        const par = parejaDe(p, all), cuenta = getAccName(getAccountKey(p));
+        return p.amt < 0 ? `Pagado desde ${cuenta}${par ? ` a ${getAccName(getAccountKey(par))}` : ''}` : `Pago recibido en ${cuenta}`;
+    }
+
+    // Aplica un abono a una deuda (Personal, tarjeta o Ahorro usan esta misma regla).
+    function aplicarAbono(res, monto, datos) {
+        monto = c2(monto);
+        const nuevo = c2((res.abonado || 0) + monto), meta = c2(deudaDe(res));
+        if (nuevo < meta) res.abonado = nuevo;
+        else if (res.cat === '📅_cuotas') {
+            res.cuotas_pagadas = (res.cuotas_pagadas || 0) + 1;
+            res.abonado = 0;
+            if (res.cuotas_pagadas >= res.total_cuotas) res.status = 'paid';
+        } else { res.status = 'paid'; res.abonado = meta; }
+        res.lastPaymentDate = datos.date; res.lastPaymentTs = datos.ts;
+        if (res.status === 'paid') { res.paidDate = datos.date; res.paidTs = datos.ts; }
+        res.historialPagos = [...(res.historialPagos || []), { ...datos, monto }];
+        return res;
+    }
+
+    // Corrige registros ya guardados: deudas pagadas que seguían pendientes con $0.00 y fechas vacías.
+    function repararRegistro(r) {
+        const original = JSON.stringify(r), x = JSON.parse(original);
+        const fechaDe = (ts) => dateToISO(new Date(ts));
+        if (!x.date && x.ts) x.date = fechaDe(x.ts);
+        if (x.lastPaymentDate === '' && x.lastPaymentTs) x.lastPaymentDate = fechaDe(x.lastPaymentTs);
+        if (x.paidDate === '' && x.paidTs) x.paidDate = fechaDe(x.paidTs);
+        (x.historialPagos || []).forEach(h => { if (!h.date && h.ts) h.date = fechaDe(h.ts); });
+        if (x.status === 'pending' && x.abonado > 0 && x.cat !== '📅_cuotas' && esLiquidable(x)) {
+            x.abonado = c2(x.abonado);
+            if (saldoDe(x) === 0) {
+                x.status = 'paid'; x.abonado = deudaCompleta(x);
+                x.paidDate = x.lastPaymentDate || x.date; x.paidTs = x.lastPaymentTs || x.ts;
+            }
+        }
+        return JSON.stringify(x) === original ? r : x;
+    }
+
+    async function repararGuardados() {
+        const cambios = (await gsGetLocal()).map(r => [r, repararRegistro(r)]).filter(([a, b]) => a !== b).map(([, b]) => b);
+        if (!cambios.length) return;
+        const tx = db.transaction('trans', 'readwrite');
+        cambios.forEach(r => tx.objectStore('trans').put(r));
+        await new Promise(ok => { tx.oncomplete = tx.onabort = ok; });
+    }
+
+    // Campo de abono: al tocarlo queda vacío para escribir desde los centavos; si no se escribe nada, vuelve el monto anterior.
+    function abonoFocus(el) { el.dataset.prev = el.value; el.value = ''; }
+    function abonoBlur(el, id) { if (!el.value) { el.value = el.dataset.prev || ''; updateItemAmt(id); } }
+
     /* ================= DETALLE, EDICIÓN Y ELIMINACIÓN ================= */
     async function showDetail(id) {
         const tx = db.transaction("trans","readonly").objectStore("trans");
@@ -1698,41 +1780,48 @@
         if (r.originAcc) {
             html += `<p style="font-size:0.8rem;color:#1d4ed8;"><b>💱 Pago realizado desde:</b> Cuenta ${r.originAcc === 'corriente' ? 'Corriente' : getAccName(r.originAcc)}</p>`;
         }
-        if (r.amt < 0 || r.cat === '🫴_debo') {
+        const idx = indiceAbonos(all), dinero = (n) => `$${n.toFixed(2)}`;
+        const esPago = r.kids && r.kids.length > 0;
+        const fila = (t, v, color = 'var(--text-dark)') => `<div style="display:flex; justify-content:space-between; gap:10px; font-size:0.82rem; padding:2px 0;"><span style="color:#64748b;">${t}</span><b style="color:${color};">${v}</b></div>`;
+        const caja = (contenido, borde = '#e2e8f0') => `<div style="background:#f8fafc; border:1px solid ${borde}; border-radius:10px; padding:10px 12px; margin-bottom:8px;">${contenido}</div>`;
+
+        if (!esPago && (r.amt < 0 || r.cat === '🫴_debo')) {
+            const abonos = idx.get(r.id) || [];
+            const pagado = r.cat === '📅_cuotas' ? c2((r.cuotas_pagadas || 0) * deudaDe(r) + (r.abonado || 0)) : c2(r.abonado);
             if (r.status === 'paid') {
-                html += `<p style="font-size:0.8rem;color:#166534;"><b>✅ Liquidado por completo.</b>${r.paidDate ? ` — ${r.paidDate}` : ''}</p>`;
-            } else if (r.abonado && r.abonado > 0) {
-                const restante = dispAmt - r.abonado;
-                html += `<p style="font-size:0.8rem;color:#b45309;"><b>⏳ Pago parcial:</b> abonado $${r.abonado.toFixed(2)} de $${dispAmt.toFixed(2)} — <b>pendiente $${restante.toFixed(2)}</b>${r.lastPaymentDate ? ` (último abono: ${r.lastPaymentDate})` : ''}</p>`;
-            } else if (r.cat === '📅_cuotas' && r.cuotas_pagadas > 0) {
-                html += `<p style="font-size:0.8rem;color:#b45309;"><b>⏳ Cuotas pagadas:</b> ${r.cuotas_pagadas} de ${r.total_cuotas}${r.lastPaymentDate ? ` (última: ${r.lastPaymentDate})` : ''}</p>`;
+                html += `<p style="font-size:0.85rem;color:#166534;"><b>✅ Liquidado por completo.</b>${r.paidDate ? ` — ${r.paidDate}` : ''}</p>`;
+            } else if (pagado > 0) {
+                html += caja(fila('Deuda original', dinero(dispAmt)) + fila('Abonado hasta hoy', dinero(pagado), '#166534') + fila('Pendiente', dinero(Math.max(0, c2(dispAmt - pagado))), '#b45309')
+                    + (r.cat === '📅_cuotas' ? fila('Cuotas pagadas', `${r.cuotas_pagadas || 0} de ${r.total_cuotas}`) : ''), '#fcd34d');
             } else {
                 html += `<p style="font-size:0.8rem;color:#991b1b;"><b>⏳ Pendiente de pago.</b></p>`;
             }
+            if (abonos.length) {
+                html += `<h4 style="margin:14px 0 8px;">🗓️ Bitácora de abonos</h4>`;
+                abonos.forEach((a, i) => {
+                    html += caja(`<div style="display:flex; justify-content:space-between; font-size:0.9rem;"><b>${i + 1}. ${a.p.date}</b><b style="color:#166534;">${a.monto === null ? 'Monto no registrado' : dinero(a.monto)}</b></div>
+                        <div style="font-size:0.78rem; color:#64748b; margin:3px 0 6px;">${ahEsc(origenAbono(a.p, all))}<br>${ahEsc(a.p.desc)}</div>`
+                        + (a.antes !== null && a.despues !== null ? fila('Debía', dinero(a.antes)) + (a.despues > 0 ? fila('Quedó debiendo', dinero(a.despues), '#b45309') : fila('Quedó', '✅ Liquidado', '#166534')) : ''));
+                });
+            }
         }
-        if (Array.isArray(r.historialPagos) && r.historialPagos.length > 0) {
-            html += `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin:8px 0;">
-                <small style="font-weight:700;color:#64748b;">🗓️ Bitácora de abonos</small>`;
-            r.historialPagos.forEach(p => {
-                html += `<div style="font-size:0.78rem;border-top:1px solid #eee;padding:4px 0;">${p.date} — $${p.monto.toFixed(2)} <span style="color:#94a3b8;">(desde ${p.acc === 'corriente' ? 'Corriente' : getAccName(p.acc)} — "${p.desc}")</span></div>`;
-            });
-            html += `</div>`;
-        }
-        html += `<hr>`;
-        const parents = all.filter(p => p.kids && p.kids.includes(Number(id)));
-        parents.forEach(parent => {
-            html += `<div style="background:#dcfce7; padding:10px; border-radius:10px; margin-bottom:10px; border:1px solid #10b981;"><small>Liquidado por (${parent.date}):</small><br><b>${parent.desc}</b> <small style="color:#64748b;">[${getAccName(getAccountKey(parent))}]</small></div>`;
-        });
-        if(r.kids && r.kids.length > 0) {
-            html += `<h4>Liquidó a:</h4>`;
+        if (esPago) {
+            const orig = originalDeEspejo(r, all) || r;
+            html += `<h4 style="margin:14px 0 8px;">Este pago se aplicó a:</h4>`;
             r.kids.forEach(kId => {
                 const kid = all.find(k => k.id === kId);
-                if(kid) {
-                    const kidTotal = kid.cat === '🫴_debo' ? (kid.debtAmt||0) : (Math.abs(kid.amt)/(kid.total_cuotas||1));
-                    const montoAplicado = (r.kidAmounts && r.kidAmounts[kId] !== undefined) ? r.kidAmounts[kId] : kidTotal;
-                    const fueParcial = montoAplicado < kidTotal - 0.005;
-                    html += `<div style="font-size:0.8rem; border-bottom:1px solid #eee; padding:4px 0;">${kid.desc}: $${montoAplicado.toFixed(2)} ${fueParcial ? `<span style="color:#b45309;font-weight:bold;">(abono parcial de $${kidTotal.toFixed(2)}, aún pendiente)</span>` : `<span style="color:#166534;font-weight:bold;">(liquidado)</span>`}</div>`;
-                }
+                if (!kid) { html += caja('<small style="color:#64748b;">Registro eliminado</small>'); return; }
+                const a = (idx.get(kId) || []).find(x => x.p.id === orig.id);
+                const total = deudaCompleta(kid);
+                let det = '';
+                if (a && a.monto !== null) {
+                    det = fila('Este abono', dinero(a.monto), '#166534');
+                    if (a.antes !== null) det = (a.antes < total ? fila('Deuda original', dinero(total)) + fila('Ya se había abonado', dinero(c2(total - a.antes))) : '')
+                        + fila('Debía en ese momento', dinero(a.antes)) + det
+                        + (a.despues > 0 ? fila('Quedó debiendo', dinero(a.despues), '#b45309') : fila('Quedó', '✅ Liquidado', '#166534'));
+                    if (a.despues > 0) det += fila('Hoy', kid.status === 'paid' ? `✅ Liquidado${kid.paidDate ? ` (${kid.paidDate})` : ''}` : `Falta ${dinero(kid.cat === '📅_cuotas' ? c2(total - (kid.cuotas_pagadas || 0) * deudaDe(kid) - (kid.abonado || 0)) : saldoDe(kid))}`);
+                } else det = fila('Deuda original', dinero(total)) + '<small style="color:#64748b;">Pago antiguo: no se guardó el monto aplicado.</small>';
+                html += caja(`<b style="font-size:0.9rem;">${ahEsc(kid.desc)}</b> <small style="color:#64748b;">${kid.date}</small>${det}`);
             });
         }
         html += `<button onclick="closeModal()" class="btn-save" style="background:var(--text-dark); margin-top:15px">Cerrar</button>`;
@@ -1775,7 +1864,7 @@
             }
             if (r.cat === '🫴_debo') { r.debtAmt = nAmt; r.amt = 0; }
             else { r.amt = r.amt < 0 ? -nAmt : nAmt; }
-            st.put(r);
+            st.put(repararRegistro(r));
             tx.oncomplete = () => {
                 closeModal();
                 render();
@@ -1786,48 +1875,37 @@
         };
     }
 
-    function revertirHijos(entry) {
-        return new Promise((resolve) => {
-            if (!entry || !entry.kids || entry.kids.length === 0) return resolve();
-            const tx = db.transaction("trans", "readwrite");
-            const st = tx.objectStore("trans");
-            let restantes = entry.kids.length;
-            entry.kids.forEach(kId => {
-                st.get(kId).onsuccess = (e) => {
-                    const res = e.target.result;
-                    if (res) {
-                        const montoAplicado = (entry.kidAmounts && entry.kidAmounts[kId] !== undefined) ? entry.kidAmounts[kId] : 0;
-                        if (res.cat === '📅_cuotas') {
-                            if (res.cuotas_pagadas > 0) res.cuotas_pagadas--;
-                            res.abonado = 0;
-                            res.status = 'pending';
-                        } else {
-                            const nuevoAbonado = (res.abonado || 0) - montoAplicado;
-                            res.abonado = nuevoAbonado > 0.005 ? nuevoAbonado : 0;
-                            res.status = 'pending';
-                        }
-
-                        if (Array.isArray(res.historialPagos)) {
-                            const idx = res.historialPagos.findIndex(p =>
-                                p.date === entry.date && p.desc === entry.desc && Math.abs(p.monto - montoAplicado) < 0.005);
-                            if (idx > -1) res.historialPagos.splice(idx, 1);
-                        }
-                        if (res.historialPagos && res.historialPagos.length > 0) {
-                            const last = res.historialPagos[res.historialPagos.length - 1];
-                            res.lastPaymentDate = last.date; res.lastPaymentTs = last.ts;
-                        } else {
-                            delete res.lastPaymentDate; delete res.lastPaymentTs;
-                        }
-                        delete res.paidDate; delete res.paidTs;
-
-                        st.put(res);
-                    }
-                    restantes--;
-                    if (restantes === 0) resolve();
-                };
-            });
-            tx.onerror = () => resolve();
+    // Al borrar un pago, cada deuda vuelve a lo que se debía sin ese pago (conserva los demás abonos).
+    async function revertirHijos(entry) {
+        if (!entry?.kids?.length) return;
+        const idx = indiceAbonos(await gsGetLocal());
+        const tx = db.transaction("trans", "readwrite"), st = tx.objectStore("trans");
+        entry.kids.forEach(kId => {
+            st.get(kId).onsuccess = (e) => {
+                const res = e.target.result;
+                if (!res) return;
+                const abono = (idx.get(kId) || []).find(a => a.p.id === entry.id);
+                const cuota = c2(deudaDe(res)), esCuotas = res.cat === '📅_cuotas';
+                const pagado = esCuotas ? c2((res.cuotas_pagadas || 0) * cuota + (res.abonado || 0)) : (res.status === 'paid' ? cuota : c2(res.abonado));
+                const otros = repSuma((idx.get(kId) || []).filter(a => a !== abono), a => a.monto || 0);
+                const monto = abono ? (abono.monto ?? Math.max(0, c2(pagado - otros))) : 0;
+                const queda = Math.max(0, c2(pagado - monto));
+                if (abono) {
+                    if (esCuotas) { res.cuotas_pagadas = Math.floor((queda + 0.005) / cuota); res.abonado = c2(queda - res.cuotas_pagadas * cuota); }
+                    else res.abonado = queda;
+                    if (esCuotas ? res.cuotas_pagadas < res.total_cuotas : queda < cuota) { res.status = 'pending'; delete res.paidDate; delete res.paidTs; }
+                }
+                if (Array.isArray(res.historialPagos)) {
+                    const i = res.historialPagos.findIndex(p => p.date === entry.date && p.desc === entry.desc && Math.abs(p.monto - monto) < 0.005);
+                    if (i > -1) res.historialPagos.splice(i, 1);
+                }
+                const last = (res.historialPagos || []).at(-1);
+                if (last) { res.lastPaymentDate = last.date; res.lastPaymentTs = last.ts; }
+                else { delete res.lastPaymentDate; delete res.lastPaymentTs; }
+                st.put(res);
+            };
         });
+        await new Promise(ok => { tx.oncomplete = tx.onabort = ok; });
     }
 
     function deleteReg(id) {
@@ -1843,11 +1921,11 @@
                 tx.oncomplete = () => { closeModal(); render(); refresh(); renderAhorro(); };
                 return;
             }
-            if (entry && entry.kids && entry.kids.length > 0 && !entry.isMirror) {
-                await revertirHijos(entry);
-            }
+            const pareja = entry ? parejaDe(entry, await gsGetLocal()) : null;
+            await revertirHijos(entry && entry.isMirror && pareja ? pareja : entry);
             const tx = db.transaction("trans", "readwrite");
             tx.objectStore("trans").delete(id);
+            if (pareja) tx.objectStore("trans").delete(pareja.id); // las dos partes del mismo pago de tarjeta
             tx.oncomplete = () => {
                 closeModal();
                 render();
@@ -1937,9 +2015,9 @@
     }
 
     function repPendientes(records) {
-        const pend = records.filter(r => r.status === 'pending' && (r.amt < 0 || r.cat === '🫴_debo')).map(r => {
+        const pend = records.filter(r => r.status === 'pending' && esLiquidable(r) && saldoDe(r) > 0).map(r => {
             const v = r.acc === 'corriente' ? getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc) : null;
-            return { r, saldo: deudaDe(r) - (r.abonado || 0), meDeben: r.cat === '🏦_prestamo',
+            return { r, saldo: saldoDe(r), meDeben: r.cat === '🏦_prestamo',
                 nota: r.cat === '📅_cuotas' ? `cuota ${(r.cuotas_pagadas || 0) + 1} de ${r.total_cuotas}` : '',
                 dias: v ? v.days : null, vence: v ? v.label : '' };
         });
@@ -2162,7 +2240,7 @@
             cabecera(ws.getRow(1));
             filas.forEach((f, i) => {
                 const row = ws.getRow(F + i), r = f.r;
-                row.values = [fecha(r.date), repMesCorto(r.date), repCuenta(r), f.tipo, repCat(r), r.desc, f.ent, f.sal, f.int, r.amt < 0 ? (r.status === 'paid' ? 'Pagado' : 'Pendiente') : '', r.paidDate ? fecha(r.paidDate) : null];
+                row.values = [fecha(r.date), repMesCorto(r.date), repCuenta(r), f.tipo, repCat(r), r.desc, f.ent, f.sal, f.int, r.amt < 0 ? (r.status === 'pending' && esLiquidable(r) ? 'Pendiente' : 'Pagado') : '', r.paidDate ? fecha(r.paidDate) : null];
                 row.getCell(1).numFmt = row.getCell(11).numFmt = 'dd/mm/yyyy';
                 [7, 8, 9].forEach(c => { row.getCell(c).numFmt = DIN; });
                 row.getCell(7).font = { color: { argb: 'FF15803D' } };
@@ -2318,7 +2396,7 @@
 
             let montoInicial = r.cat === '🫴_debo' ? (r.debtAmt || 0) : Math.abs(r.amt);
             if (r.cat === '📅_cuotas') montoInicial = montoInicial / (r.total_cuotas || 1);
-            const saldoReal = montoInicial - (r.abonado || 0);
+            const saldoReal = c2(montoInicial - (r.abonado || 0));
 
             const badgeAcc = r.acc === 'personal' ? '<span class="wa-badge p">P</span>' : '<span class="wa-badge c">C</span>';
             const badgeDebo = r.cat === '🫴_debo' ? '<span class="wa-badge debo">Yo debo</span>' : '';
@@ -2409,7 +2487,7 @@
             for (let k in waEmojiMap) if (d.includes(k)) { emoji = waEmojiMap[k]; break; }
             const cuenta = s.acc === 'personal' ? "(P)" : "(C)";
             const fecha = s.date ? ` · ${formatShortDate(s.date)}` : '';
-            msg += `${emoji} *${s.desc.trim()}* ${cuenta}${fecha}: $${s.saldoEditado}\n`;
+            msg += `${emoji} *${s.desc.trim()}* ${cuenta}${fecha}: $${(parseFloat(s.saldoEditado) || 0).toFixed(2)}\n`;
         });
         const total = waSeleccionados.reduce((acc, s) => acc + parseFloat(s.saldoEditado), 0);
         msg += `\n━━━━━━━━━━━━━━━━━━\n💰 *TOTAL: $${total.toFixed(2)}*`;
@@ -2420,7 +2498,7 @@
         const reader = new FileReader();
         reader.onload = (e) => {
             try {
-                const data = JSON.parse(e.target.result);
+                const data = JSON.parse(e.target.result).map(repararRegistro);
                 const tx = db.transaction("trans", "readwrite");
                 const st = tx.objectStore("trans");
                 st.clear().onsuccess = () => { data.forEach(item => { st.put(item); }); };
@@ -2591,6 +2669,7 @@
             if (incoming.length !== remote.count || incoming.some(x => !x || typeof x.id !== 'number' || typeof x.amt !== 'number'))
                 throw new Error(`La hoja está incompleta o fue modificada (${incoming.length} de ${remote.count} registros). No se cambió nada.`);
 
+            const corregidos = incoming.map(repararRegistro);
             const local = await gsGetLocal();
             let state = gsLoadState();
             if (state.cuenta && state.cuenta.id !== gsCuenta.id) state = {}; // lo sincronizado con otra cuenta no cuenta aquí
@@ -2607,7 +2686,7 @@
             await new Promise((resolve, reject) => {
                 const tx = db.transaction('trans', 'readwrite'), st = tx.objectStore('trans');
                 st.clear();
-                incoming.forEach(item => st.put(item));
+                corregidos.forEach(item => st.put(item));
                 tx.oncomplete = resolve;
                 tx.onabort = () => reject(tx.error || new Error('No se pudo guardar en el dispositivo.'));
             });
@@ -2616,7 +2695,7 @@
                 for (const key of Object.keys(defaultAccountSettings)) accountSettings[key] = { ...defaultAccountSettings[key], ...(remote.settings[key] || {}) };
                 saveSettings();
             }
-            gsSaveState({ cuenta: gsCuenta, version: remote.version, at: Date.now(), hash: gsHash(incoming, accountSettings) });
+            gsSaveState({ cuenta: gsCuenta, version: remote.version, at: Date.now(), hash: gsHash(corregidos, accountSettings) });
             alert(`✅ Bajados ${incoming.length} registros.`);
             location.reload();
         });
@@ -2630,7 +2709,7 @@
     const esTraslado = (r) => !!r.transferId && (r.cat === CAT_A_AHORRO || r.cat === CAT_RETIRO);
     const nuevoTransferId = () => `t${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
     const ahEsc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-    const deudaDe = (r) => r.cat === '📅_cuotas' ? Math.abs(r.amt) / r.total_cuotas : (r.cat === '🫴_debo' ? (r.debtAmt || 0) : Math.abs(r.amt));
+    const deudaDe = (r) => r.cat === '📅_cuotas' ? c2(Math.abs(r.amt) / r.total_cuotas) : (r.cat === '🫴_debo' ? (r.debtAmt || 0) : Math.abs(r.amt));
     let ahPendientes = new Map();
 
     function renderAhorro() {
@@ -2654,7 +2733,7 @@
             ahPendientes = new Map(pend.map(r => [r.id, r]));
             const sel = document.getElementById('ah_pend');
             sel.innerHTML = pend.length
-                ? pend.map(r => `<option value="${r.id}">${ahEsc(r.desc)} (${ahEsc(getAccName(getAccountKey(r)))}) — $${(deudaDe(r) - (r.abonado || 0)).toFixed(2)}</option>`).join('')
+                ? pend.map(r => `<option value="${r.id}">${ahEsc(r.desc)} (${ahEsc(getAccName(getAccountKey(r)))}) — $${saldoDe(r).toFixed(2)}</option>`).join('')
                 : '<option value="">Sin pendientes</option>';
             ahTipoChange();
 
@@ -2676,7 +2755,7 @@
     // Al elegir un pendiente, propone su saldo completo (se puede abonar menos).
     function ahPendChange() {
         const r = ahPendientes.get(Number(document.getElementById('ah_pend').value));
-        if (r) document.getElementById('f_amtAh').value = (deudaDe(r) - (r.abonado || 0)).toFixed(2);
+        if (r) document.getElementById('f_amtAh').value = saldoDe(r).toFixed(2);
     }
 
     function ahSave() {
@@ -2688,7 +2767,7 @@
         const pend = tipo === 'pago' ? ahPendientes.get(pendId) : null;
         if (tipo === 'pago') {
             if (!pend) return alert('Selecciona un pendiente.');
-            const resta = deudaDe(pend) - (pend.abonado || 0);
+            const resta = saldoDe(pend);
             if (am > resta + 0.005) return alert(`El monto supera lo pendiente ($${resta.toFixed(2)}).`);
             if (!desc) desc = `Pago: ${pend.desc}`;
         }
@@ -2716,14 +2795,7 @@
                     kids: [pendId], kidAmounts: { [pendId]: am }, originAcc: 'ahorro', isMirror: true, transferId, ts: ts + 1 });
                 st.get(pendId).onsuccess = (ev) => {
                     const res = ev.target.result;
-                    const resta = deudaDe(res) - (res.abonado || 0);
-                    if (am >= resta - 0.005) {
-                        if (res.cat === '📅_cuotas') { res.cuotas_pagadas++; res.abonado = 0; if (res.cuotas_pagadas >= res.total_cuotas) res.status = 'paid'; }
-                        else { res.status = 'paid'; res.abonado = resta; }
-                    } else res.abonado = (res.abonado || 0) + am;
-                    res.lastPaymentDate = date; res.lastPaymentTs = ts;
-                    if (res.status === 'paid') { res.paidDate = date; res.paidTs = ts; }
-                    res.historialPagos = [...(res.historialPagos || []), { date, ts, monto: am, desc, acc: 'ahorro' }];
+                    aplicarAbono(res, am, { date, ts, desc, acc: 'ahorro' });
                     st.put(res);
                 };
             }
