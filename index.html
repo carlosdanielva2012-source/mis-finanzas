@@ -69,6 +69,17 @@
         .tab-item.active { color: var(--primary-p); font-weight: bold; }
 
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.55); backdrop-filter: blur(3px); display: flex; justify-content: center; align-items: center; z-index: 2000; visibility: hidden; opacity: 0; transition: 0.2s; }
+        .con-head { position: sticky; top: 0; z-index: 2; background: white; margin: 0 -20px; padding: 18px 20px 12px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .modal-body:has(.con-head) { padding-top: 0; }
+        .con-head h3 { margin: 0; font-size: 1.1rem; }
+        .con-filter { position: relative; display: flex; align-items: center; gap: 6px; max-width: 48%; padding: 9px 12px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; font-size: 0.82rem; font-weight: 700; }
+        .con-filter.on { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; }
+        .con-filter span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .con-filter svg { width: 17px; height: 17px; flex-shrink: 0; }
+        .con-filter select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+        .con-actions { display: grid; grid-template-columns: 1fr 3fr; gap: 10px; margin-top: 15px; }
+        .con-actions button { padding: 16px 4px; border-radius: 12px; font-weight: 700; cursor: pointer; min-width: 0; }
+        .con-cancel { border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; font-size: 0.85rem; }
         .modal-overlay.show { visibility: visible; opacity: 1; }
         .modal-body { background: white; width: 92%; max-width: 400px; border-radius: 20px; padding: 20px; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
         .hidden { display: none !important; }
@@ -465,7 +476,7 @@
 <script>
     document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
     let db, curAcc = 'personal', curSub = 'agricola', selIds = [], selNames = [], selAmounts = {}, tSum = 0;
-    let selCatsMap = {}, conNetSigned = null;
+    let selCatsMap = {}, selSubs = {}, conNetSigned = null;
     let conciliationActive = false;
 
     // --- Estado de filtros en Registros ---
@@ -489,7 +500,7 @@
     let nestCurrentAllMap = new Map();
 
     function clearConciliacion() {
-        selIds = []; selNames = []; selAmounts = {}; selCatsMap = {};
+        selIds = []; selNames = []; selAmounts = {}; selCatsMap = {}; selSubs = {};
         tSum = 0; conNetSigned = null; conciliationActive = false;
     }
 
@@ -754,7 +765,7 @@
     function openConciliacion(cat) {
         const modal = document.getElementById('modalGeneric');
         const content = document.getElementById('modalContent');
-        selIds = []; tSum = 0; selNames = []; selAmounts = {};
+        selIds = []; tSum = 0; selNames = []; selAmounts = {}; selSubs = {};
         
         let targetAcc = cat.includes('prestamo') ? 'personal' : 'corriente';
         let targetCats = cat.includes('prestamo') ? ['🏦_prestamo', '🫴_debo'] : ['🛒_dia_a_dia', '📉_pasivo', '🍕_recreacion', '📅_cuotas'];
@@ -768,16 +779,33 @@
                 return accMatch && isDebt && catMatch && subMatch;
             });
 
+            // Al pagar tarjetas desde Personal se puede ver todo o una sola tarjeta
+            const tarjetas = curAcc === 'personal' && targetAcc === 'corriente' ? TARJETAS.filter(tarjetaActiva) : [];
+            const cuantos = (k) => pending.filter(r => getAccountKey(r) === k).length;
+            const filtro = tarjetas.length < 2 ? '' : `
+                <label class="con-filter" id="conFiltro">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg>
+                    <span id="conFiltroTxt">Todo</span>
+                    <select aria-label="Filtrar por tarjeta" onchange="filtrarConciliacion(this.value)">
+                        <option value="all">Todo (${pending.length})</option>
+                        ${tarjetas.map(k => `<option value="${k}">${ahEsc(getAccName(k))} (${cuantos(k)})</option>`).join('')}
+                    </select>
+                </label>`;
+
             content.innerHTML = `
-                <h3>Liquidar Pendientes</h3>
-                <p style="font-size:0.8rem;color:#64748b;margin-top:-5px;">Selecciona ítems y ajusta el monto a abonar por cada uno.</p>
+                <div class="con-head"><h3>Liquidar Pendientes</h3>${filtro}</div>
+                <p style="font-size:0.8rem;color:#64748b;margin:12px 0 4px;">Selecciona ítems y ajusta el monto a abonar por cada uno.</p>
                 <div id="pList"></div>
                 <div style="background:#f8fafc; padding:12px 15px; border-radius:10px; margin-top:12px; display:flex; justify-content:space-between; align-items:center; border:1px solid #e2e8f0;">
                     <span style="font-weight:600;">Total a Cargar:</span>
                     <span id="manualSum" style="font-size:1.3rem; font-weight:bold; color:var(--primary-p);">$0.00</span>
                 </div>
-                <button onclick="applyCon()" class="btn-save" style="margin-top:15px;">Cargar Pago</button>
-                <button onclick="clearConciliacion(); closeModal();" style="width:100%; border:none; margin-top:10px; color:gray; background:none; cursor:pointer;">Cancelar</button>`;
+                <div id="conDesglose" style="font-size:0.78rem; color:#64748b; text-align:right; margin-top:6px;"></div>
+                <div class="con-actions">
+                    <button onclick="clearConciliacion(); closeModal();" class="con-cancel">Cancelar</button>
+                    <button onclick="applyCon()" class="btn-save">Cargar Pago</button>
+                </div>`;
+            content.scrollTop = 0;
             
             const list = document.getElementById('pList');
             if (pending.length === 0) {
@@ -792,6 +820,7 @@
 
                 let d = document.createElement('div');
                 d.style = "padding:10px; border-bottom:1px solid #f1f5f9;";
+                d.dataset.cuenta = getAccountKey(r);
                 d.innerHTML = `
                     <div style="display:flex; align-items:center; gap:10px;">
                         <input type="checkbox" id="chk_${r.id}" onchange="tick(${r.id},'${r.desc.replace(/'/g,"\\'")}','${r.subAcc||'agricola'}','${r.cat}')">
@@ -817,7 +846,27 @@
         };
     }
 
-    let tempSub = 'agricola';
+    function filtrarConciliacion(k) {
+        document.getElementById('conFiltroTxt').textContent = k === 'all' ? 'Todo' : getAccName(k);
+        document.getElementById('conFiltro').classList.toggle('on', k !== 'all');
+        const lista = document.getElementById('pList');
+        let visibles = 0;
+        lista.querySelectorAll('[data-cuenta]').forEach(d => {
+            const ver = k === 'all' || d.dataset.cuenta === k;
+            d.classList.toggle('hidden', !ver);
+            if (ver) visibles++;
+        });
+        document.getElementById('conVacio')?.remove();
+        if (!visibles) lista.insertAdjacentHTML('beforeend', '<p id="conVacio" style="text-align:center;color:#94a3b8;padding:20px;">Sin pendientes en esta tarjeta.</p>');
+        document.getElementById('modalContent').scrollTop = 0;
+    }
+
+    // Lo seleccionado, agrupado por tarjeta: [{ sub, ids, monto }]
+    const seleccionPorTarjeta = () => [...new Set(selIds.map(id => selSubs[id]))].map(sub => {
+        const ids = selIds.filter(id => selSubs[id] === sub);
+        return { sub, ids, monto: c2(ids.reduce((t, id) => t + (selAmounts[id] || 0), 0)) };
+    });
+
 
     function tick(id, name, sub, cat) {
         const chk = document.getElementById(`chk_${id}`);
@@ -829,12 +878,13 @@
             if (idx === -1) { selIds.push(id); selNames.push(name); }
             selAmounts[id] = parseFloat(amtInput.value) || 0;
             selCatsMap[id] = cat;
+            selSubs[id] = sub;
             row.style.display = 'flex';
-            tempSub = sub;
         } else {
             if (idx > -1) { selIds.splice(idx,1); selNames.splice(selNames.indexOf(name),1); }
             delete selAmounts[id];
             delete selCatsMap[id];
+            delete selSubs[id];
             row.style.display = 'none';
         }
         recalcTotal();
@@ -852,6 +902,10 @@
         tSum = c2(Object.values(selAmounts).reduce((s,v) => s + v, 0));
         const el = document.getElementById('manualSum');
         if (el) el.textContent = `$${tSum.toFixed(2)}`;
+        // Si hay ítems de varias tarjetas (aunque el filtro oculte algunos), muestra cuánto va a cada una
+        const des = document.getElementById('conDesglose');
+        const partes = document.getElementById('conFiltro') ? seleccionPorTarjeta() : [];
+        if (des) des.textContent = partes.length > 1 ? partes.map(p => `${getAccName(p.sub)} $${p.monto.toFixed(2)}`).join(' · ') : '';
     }
 
     function applyCon() { 
@@ -870,7 +924,7 @@
         document.getElementById('f_amt').value = tSum.toFixed(2);
         if(selIds.length === 1) document.getElementById('f_desc').value = "Abono: " + selNames[0];
         else document.getElementById('f_desc').value = `Abono: ${selIds.length} items`;
-        if(curAcc === 'personal') { curSub = tempSub; }
+        if(curAcc === 'personal') { curSub = selSubs[selIds[0]]; }
         conciliationActive = true;
         closeModal();
     }
@@ -911,16 +965,24 @@
             tx.oncomplete = () => { resetUI(); refresh(); };
             return;
         }
+        // Pago desde Personal a varias tarjetas: se guarda un pago por cada una, para que cada saldo baje lo que le toca
+        const pagaTarjeta = curAcc === 'personal' && ca === '💳_pago_tarjeta';
+        const grupos = pagaTarjeta && conciliationActive ? seleccionPorTarjeta() : [];
+        if (grupos.length > 1 && Math.abs(am - tSum) > 0.005) return alert(`Pagas varias tarjetas: el monto debe ser $${tSum.toFixed(2)}, la suma de lo seleccionado. Para cambiarlo, ajusta cada ítem.`);
+        const partes = grupos.length > 1 ? grupos : [{ sub: curSub, ids: conciliationActive ? [...selIds] : [], monto: am }];
+        const montosDe = (ids) => Object.fromEntries(ids.map(id => [id, selAmounts[id]]));
+
         const entry = { date:d, desc:de, cat:ca, amt:finalAmt, acc:curAcc, subAcc: curSub, status: initialStatus,
-            kids: conciliationActive ? [...selIds] : [], kidAmounts: conciliationActive ? {...selAmounts} : {}, ts:nowTs };
+            kids: partes[0].ids, kidAmounts: montosDe(partes[0].ids), ts:nowTs };
+        if (grupos.length > 1) { entry.amt = -partes[0].monto; entry.subAcc = partes[0].sub; }
         if (ca === '📅_cuotas') { entry.total_cuotas = parseInt(document.getElementById('f_cuotas').value) || 1; entry.cuotas_pagadas = 0; }
         if (ca === '🫴_debo') { entry.debtAmt = am; }
 
-        if (curAcc === 'personal' && ca === '💳_pago_tarjeta') {
-            st.add({ date:d, desc: `PAGO: ${de}`, cat: '💳_pago', amt: am, acc: 'corriente', subAcc: curSub, status:'paid',
-                kids: conciliationActive ? [...selIds] : [], kidAmounts: conciliationActive ? {...selAmounts} : {},
-                originAcc: 'personal', isMirror: true, ts: nowTs + 1 });
-        }
+        if (pagaTarjeta) partes.forEach((p, i) => {
+            const comun = { date:d, subAcc: p.sub, status:'paid', kids: p.ids, kidAmounts: montosDe(p.ids) };
+            if (i > 0) st.add({ ...entry, ...comun, amt: -p.monto, ts: nowTs + i * 10 });
+            st.add({ ...comun, desc: `PAGO: ${de}`, cat: '💳_pago', amt: p.monto, acc: 'corriente', originAcc: 'personal', isMirror: true, ts: nowTs + i * 10 + 1 });
+        });
 
         if (conciliationActive) {
             selIds.forEach(id => {
@@ -1396,13 +1458,7 @@
             const mirrorByParent = new Map();
             all.forEach(m => {
                 if (m.isMirror && m.originAcc === 'personal') {
-                    const parent = all.find(p =>
-                        p.acc === 'personal' &&
-                        p.cat === '💳_pago_tarjeta' &&
-                        p.date === m.date &&
-                        Math.abs((p.ts || 0) - (m.ts || 0)) <= 5000 &&
-                        Math.abs(Math.abs(p.amt) - Math.abs(m.amt)) < 0.01
-                    );
+                    const parent = originalDeEspejo(m, all);
                     if (parent) mirrorByParent.set(parent.id, m.id);
                 }
             });
@@ -1997,12 +2053,11 @@
     // Movimientos entre cuentas propias (pasar a ahorro, pagar tarjeta): salen de una y entran en otra.
     // Solo cuentan como internos si las dos partes están visibles y se cancelan entre sí.
     function repInternos(all, visibles) {
-        const grupos = new Map(), usados = new Set();
+        const grupos = new Map();
         all.forEach(r => { if (r.transferId) grupos.set(r.transferId, [...(grupos.get(r.transferId) || []), r]); });
         all.filter(m => m.isMirror && !m.transferId && m.originAcc === 'personal').forEach(m => {
-            const p = all.find(x => !usados.has(x.id) && x.acc === 'personal' && x.cat === '💳_pago_tarjeta' && x.date === m.date &&
-                Math.abs((x.ts || 0) - (m.ts || 0)) <= 5000 && Math.abs(x.amt + m.amt) < 0.01);
-            if (p) { usados.add(p.id); grupos.set(`m${m.id}`, [p, m]); }
+            const p = originalDeEspejo(m, all);
+            if (p) grupos.set(`m${m.id}`, [p, m]);
         });
         const vis = new Set(visibles.map(r => r.id)), ids = new Set(), pares = [];
         grupos.forEach(g => {
