@@ -1,7 +1,7 @@
 // Mis Finanzas - permite abrir la app sin internet.
 // Los datos NO se guardan aquí: viven en IndexedDB y en tu hoja de Google.
 const CACHE = 'mis-finanzas-v1';
-const APP = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const APP = ['./', 'privacidad.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',
@@ -38,7 +38,9 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Archivos de la app: primero la red, para recibir tus cambios; sin conexión, la copia guardada
-  const clave = request.mode === 'navigate' ? './' : request;
+  // Solo la app usa la copia './'; otras páginas (privacidad.html) se guardan aparte para no reemplazarla
+  const ruta = request.url.split(/[?#]/)[0].slice(self.registration.scope.length);
+  const clave = request.mode === 'navigate' && (ruta === '' || ruta === 'index.html') ? './' : request;
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     const red = fetch(request, { cache: 'no-cache' }).then(async (r) => {
