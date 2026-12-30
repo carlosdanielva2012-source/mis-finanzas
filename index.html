@@ -299,6 +299,23 @@
         .pr-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #dbeafe; color: var(--text-dark); } .pr-fila:first-of-type { margin-top: 8px; }
         .pr-fila span { min-width: 0; overflow-wrap: anywhere; } .pr-fila small { display: block; color: #64748b; font-size: 0.74rem; }
 
+        .lista-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; background: white; color: var(--text-dark); cursor: pointer; min-height: 48px; }
+        .lista-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .lista-btn i { flex-shrink: 0; width: 8px; height: 8px; border: solid #475569; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
+        #listaFlotante { display: none; position: fixed; inset: 0; z-index: 3000; background: rgba(15,23,42,0.12); }
+        #listaFlotante.show { display: block; }
+        .lista-panel { position: fixed; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 6px; background: white; border-radius: 18px; box-shadow: 0 12px 40px rgba(15,23,42,0.28); }
+        .lista-panel button { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: none; border-radius: 12px; background: none; color: var(--text-dark); font-size: 1rem; text-align: left; cursor: pointer; }
+        .lista-panel button[aria-selected=true] { background: #eff6ff; font-weight: 700; } .lista-panel button:active { background: #dbeafe; }
+        .lista-panel small { display: block; color: #1d4ed8; font-size: 0.75rem; font-weight: 600; } .lista-panel b { color: var(--primary-p); }
+        [data-so="android"] .lista-panel { border-radius: 8px; } [data-so="android"] .lista-panel button { border-radius: 4px; }
+        .ah-mov { display: flex; gap: 8px; } .ah-mov-lista { flex: 1; min-width: 0; }
+        .ah-auto { flex-shrink: 0; display: flex; align-items: center; gap: 7px; padding: 0 12px; border-radius: 12px; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+        .ah-auto i { width: 30px; height: 18px; border-radius: 9px; background: #cbd5e1; position: relative; transition: background 0.2s; } .ah-auto i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: white; transition: transform 0.2s; }
+        .ah-auto.on { background: #dcfce7; border-color: #86efac; color: #166534; } .ah-auto.on i { background: #15803d; } .ah-auto.on i::after { transform: translateX(12px); }
+        .tag-reponer { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: #dcfce7; color: #166534; }
+        .tag-reponer.falta { background: #ffedd5; color: #9a3412; }
+
         /* ================= CUALQUIER TAMAÑO DE PANTALLA ================= */
         button, input, select { font-family: inherit; }
         * { -webkit-tap-highlight-color: transparent; }
@@ -396,7 +413,7 @@
         <div class="form-card">
             <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="f_date" class="input-ctrl"></div>
             <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="f_desc" class="input-ctrl" placeholder="Descripción"></div>
-            <div class="form-group"><label class="form-label">Categoría</label><select id="f_cat" class="input-ctrl" onchange="handleCat(this.value)"></select></div>
+            <div class="form-group"><label class="form-label">Categoría</label><select id="f_cat" data-titulo="Categoría" class="input-ctrl" onchange="handleCat(this.value)"></select></div>
             <div id="grpCuotas" class="form-group hidden"><label class="form-label">Total de cuotas</label><input type="number" id="f_cuotas" class="input-ctrl" inputmode="numeric" pattern="[0-9]*" placeholder="Ej: 3"></div>
             <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amt" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this); verProrrateo()"><div id="prorrateo" class="prorrateo hidden" aria-live="polite"></div></div>
             <button class="btn-save" id="saveBtn" onclick="doSave()">Guardar Registro</button>
@@ -410,14 +427,17 @@
             <h1 id="ahSaldo">$0.00</h1>
             <div class="pill">Entradas del mes: <b id="ahMesIn">$0.00</b></div><br>
             <div class="pill">Salidas del mes: <b id="ahMesOut">$0.00</b></div>
+            <div id="ahReponer" class="hidden"><div class="pill">Por reponer: <b></b></div></div>
         </div>
         <button id="ahMigrar" class="btn-save hidden" style="margin-bottom:14px;" onclick="ahMigrarAnteriores()"></button>
         <div class="form-card">
-            <div class="form-group"><label class="form-label">Movimiento</label><select id="ah_tipo" class="input-ctrl" onchange="ahTipoChange(); if (this.value === 'pago') ahPendChange();">
+            <div class="form-group"><label class="form-label">Movimiento</label><div class="ah-mov"><div class="ah-mov-lista"><select id="ah_tipo" data-titulo="Movimiento" class="input-ctrl" onchange="ahElegirTipo(this.value)">
                 <option value="entrada">📥 Entrada</option><option value="gasto">📤 Salida / gasto</option><option value="pago">💳 Pagar un pendiente</option><option value="retiro">↩️ Pasar a Personal</option>
             </select></div>
-            <div id="ahGrpPend" class="form-group hidden"><label class="form-label">Pendiente</label><select id="ah_pend" class="input-ctrl" onchange="ahPendChange()"></select></div>
-            <div id="ahGrpCat" class="form-group hidden"><label class="form-label">Categoría</label><select id="ah_cat" class="input-ctrl">
+                <button type="button" id="ahAutopago" class="ah-auto hidden" aria-pressed="false" onclick="setAutopago(!ahAutopago)"><i aria-hidden="true"></i>Autopago</button></div>
+                <div id="ahAutopagoNota" class="prorrateo hidden">Quedará en <b>Personal → Pago Préstamo</b> para que lo repongas, todo o en partes. Al pagarlo, el dinero vuelve a Ahorro.</div></div>
+            <div id="ahGrpPend" class="form-group hidden"><label class="form-label">Qué vas a pagar</label><button type="button" id="ah_pend" class="input-ctrl lista-btn" onclick="openConciliacion('pago', 'ahorro')"></button></div>
+            <div id="ahGrpCat" class="form-group hidden"><label class="form-label">Categoría</label><select id="ah_cat" data-titulo="Categoría" class="input-ctrl">
                 <option value="🛒_dia_a_dia">🛒 Día a Día</option><option value="📉_pasivo">📉 Pasivo</option><option value="🍕_recreacion">🍕 Recreación</option><option value="📦_otros">📦 Otros</option>
             </select></div>
             <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="ah_date" class="input-ctrl"></div>
@@ -620,15 +640,16 @@
     <button class="tab-item" onclick="nav('whatsapp', this)"><span class="tab-ico">📲</span><span>WhatsApp</span></button>
 </nav>
 
-<div id="modalGeneric" class="modal-overlay" onclick="if(event.target===this) closeModal();">
+<div id="listaFlotante" onclick="if (event.target === this) cerrarLista()"></div>
+    <div id="modalGeneric" class="modal-overlay" onclick="if(event.target===this) closeModal();">
     <div class="modal-body" id="modalContent"></div>
 </div>
 
 <script>
     document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
     let db, curAcc = 'personal', curSub = '', selIds = [], selAmounts = {}, tSum = 0;
-    let conNetSigned = null;
-    let conciliationActive = false;
+    const conSel = { inicio: { clave: '', borrador: {}, lineas: null }, ahorro: { clave: '', borrador: {}, lineas: null } };
+    let conCtx = 'inicio', catPrevia = '';
 
     // --- Estado de filtros en Registros ---
     let regAccFilter = 'all';
@@ -651,10 +672,13 @@
     let nestCurrentLinks = [];
     let nestCurrentAllMap = new Map();
 
+    function limpiarSeleccion(ctx) {
+        Object.assign(conSel[ctx], { clave: '', borrador: {}, lineas: null });
+        if (ctx === 'inicio') verProrrateo(); else ahVerSeleccion();
+    }
     function clearConciliacion() {
-        selIds = []; selAmounts = {};
-        tSum = 0; conNetSigned = null; conciliationActive = false;
-        verProrrateo();
+        selIds = []; selAmounts = {}; tSum = 0;
+        limpiarSeleccion('inicio');
     }
 
     const incomeRules = ['quincena', 'ahorro', '💳_pago', '🤑_pago_prestamo'];
@@ -917,20 +941,29 @@
     }
 
     function updateCats() {
+        clearConciliacion(); // la lista vuelve a su primera categoría
         const s = document.getElementById('f_cat'); s.innerHTML = '';
         const c = curAcc === 'personal' ? 
             [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'💰_ahorro',t:'💰 Pasar a Ahorro'},{v:'💵_quincena',t:'💵 Quincena'},{v:'🏦_prestamo',t:'🏦 Préstamo (me deben)'},{v:'🫴_debo',t:'🫴 Debo (yo debo)'},{v:'🤑_pago_prestamo',t:'🤑 Pago Préstamo'},...(tarjetasActivas().length ? [{v:'💳_pago_tarjeta',t:'💳 Pago Tarjeta'}] : [])] :
             [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'📅_cuotas',t:'📅 Cuotas'},{v:'💳_pago',t:'💳 Pago'}];
         c.forEach(x => { let o = document.createElement('option'); o.value = x.v; o.innerText = x.t; s.appendChild(o); });
+        catPrevia = s.value;
+        document.getElementById('grpCuotas').classList.add('hidden');
     }
 
+    // Tocar otra vez la misma categoría vuelve a abrir la ventana con lo que ya estaba marcado
     function handleCat(v) {
-        clearConciliacion();
+        if (v !== catPrevia) clearConciliacion();
+        catPrevia = v;
         document.getElementById('grpCuotas').classList.toggle('hidden', v !== '📅_cuotas');
         if (v.includes('pago') || v.includes('tarjeta')) openConciliacion(v);
     }
 
-    function openConciliacion(cat) {
+    function openConciliacion(cat, ctx = 'inicio') {
+        const deAhorro = ctx === 'ahorro', clave = deAhorro ? 'ahorro' : `${curAcc}|${curAcc === 'personal' ? '' : curSub}|${cat}`;
+        conCtx = ctx;
+        if (conSel[ctx].clave !== clave) Object.assign(conSel[ctx], { clave, borrador: {}, lineas: null });
+        const marcado = { ...conSel[ctx].borrador };
         const modal = document.getElementById('modalGeneric');
         const content = document.getElementById('modalContent');
         selIds = []; tSum = 0; selAmounts = {};
@@ -940,6 +973,8 @@
 
         db.transaction("trans","readonly").objectStore("trans").getAll().onsuccess = (e) => {
             const pending = e.target.result.filter(r => {
+                // Desde Ahorro se paga lo de cualquier tarjeta y lo que debo; un autopago no, porque es dinero del mismo ahorro
+                if (deAhorro) return r.status === 'pending' && esLiquidable(r) && r.cat !== '🏦_prestamo' && !r.autopagoId;
                 const accMatch = r.acc === targetAcc;
                 const catMatch = targetCats.includes(r.cat);
                 const isDebt = r.status === 'pending' && (r.cat === '🫴_debo' ? true : r.amt < 0);
@@ -948,7 +983,8 @@
             });
 
             // Al pagar tarjetas desde Personal se puede ver todo o una sola tarjeta
-            const deTarjeta = curAcc === 'personal' && targetAcc === 'corriente' ? tarjetasActivas() : [];
+            const deTarjeta = deAhorro ? [...tarjetasActivas(), ...(pending.some(r => r.acc === 'personal') ? ['personal'] : [])]
+                : curAcc === 'personal' && targetAcc === 'corriente' ? tarjetasActivas() : [];
             const { sets, libre } = estadoConjuntos(e.target.result), enLista = new Set(pending.map(r => r.id));
             const sueltos = pending.filter(r => (libre.get(r.id) || 0) > 0);
             // Cada conjunto aparece dividido por destino, solo con lo que falta pagar
@@ -974,7 +1010,7 @@
                 </div>
                 <div id="conDesglose" style="font-size:0.78rem; color:#64748b; text-align:right; margin-top:6px;"></div>
                 <div class="con-actions">
-                    <button onclick="clearConciliacion(); closeModal();" class="con-cancel">Cancelar</button>
+                    <button onclick="cancelarCon()" class="con-cancel">Cancelar</button>
                     <button onclick="applyCon()" class="btn-save">Cargar Pago</button>
                 </div>`;
             content.scrollTop = 0;
@@ -983,9 +1019,9 @@
             conLineas = new Map();
             const linea = (r, falta, conj) => {
                 const clave = conj ? `${conj}_${r.id}` : String(r.id), yaPagado = r.abonado || 0;
-                conLineas.set(clave, { clave, id: r.id, conj, nombre: r.desc.trim(), sub: r.acc === 'corriente' ? getAccountKey(r) : '', cat: r.cat, max: falta });
+                conLineas.set(clave, { clave, id: r.id, conj, nombre: r.desc.trim(), sub: r.acc === 'corriente' ? getAccountKey(r) : (deAhorro ? 'personal' : ''), cat: r.cat, aut: !!r.autopagoId, max: falta });
                 const venc = (r.acc === 'corriente') ? getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc) : null;
-                const debtTag = r.cat === '🫴_debo' ? '<span class="wa-badge debo">Yo debo</span>' : (r.cat === '🏦_prestamo' ? '<span class="wa-badge p">Me deben</span>' : '');
+                const debtTag = r.autopagoId ? '<span class="tag-reponer">Reponer a Ahorro</span>' : r.cat === '🫴_debo' ? '<span class="wa-badge debo">Yo debo</span>' : (r.cat === '🏦_prestamo' ? '<span class="wa-badge p">Me deben</span>' : '');
                 const resto = !conj && saldoDe(r) > falta ? ' | el resto está en un conjunto' : '';
                 return `<div class="con-linea" ${conj ? '' : `data-cuenta="${getAccountKey(r)}"`} style="padding:10px; border-bottom:1px solid #f1f5f9;">
                     <div style="display:flex; align-items:center; gap:10px;">
@@ -1013,6 +1049,18 @@
                     <div class="hidden">${g.items.map(i => linea(i.r, i.falta, g.s.id)).join('')}</div>
                 </div>`).join('') + (grupos.length && sueltos.length ? `<details class="con-sueltos" id="conSueltos"><summary>Pendientes fuera de conjuntos (<span>${sueltos.length}</span>)</summary>${htmlSueltos}</details>` : htmlSueltos);
             if (!grupos.length && !sueltos.length) list.innerHTML = '<p style="text-align:center;color:#94a3b8;padding:20px;">Sin pendientes para liquidar.</p>';
+            // Recupera lo que ya estaba marcado
+            conSel[ctx].borrador = {};
+            for (const [k, monto] of Object.entries(marcado)) {
+                const l = conLineas.get(k), chk = document.getElementById(`chk_${k}`);
+                if (!l) continue;
+                chk.checked = true;
+                document.getElementById(`amt_${k}`).value = Math.min(monto, l.max).toFixed(2);
+                tick(k);
+                const sueltos = chk.closest('#conSueltos');
+                if (sueltos) sueltos.open = true;
+            }
+            recalcTotal();
             modal.classList.add('show');
         };
     }
@@ -1080,7 +1128,7 @@
             : `<details ${abierto ? 'open' : ''}><summary>Abono de <b>$${monto.toFixed(2)}</b> de $${total.toFixed(2)}${ls.length > 1 ? `, repartido entre ${ls.length} cobros` : ''}. Quedarán <b>$${c2(total - monto).toFixed(2)}</b>.</summary>
                 ${ls.map(l => { const p = partes.get(l.clave) || 0; return `<div class="pr-fila"><span>${ahEsc(l.nombre)}<small>de $${l.monto.toFixed(2)}, quedan $${c2(l.monto - p).toFixed(2)}</small></span><b>$${p.toFixed(2)}</b></div>`; }).join('')}</details>`;
     }
-    const verProrrateo = () => pintarProrrateo('prorrateo', conciliationActive ? lineasSel() : [], c2(parseFloat(document.getElementById('f_amt').value)));
+    const verProrrateo = () => pintarProrrateo('prorrateo', conSel.inicio.lineas || [], c2(parseFloat(document.getElementById('f_amt').value)));
 
 
     function tick(clave) {
@@ -1101,6 +1149,7 @@
 
     function recalcTotal() {
         tSum = c2(Object.values(selAmounts).reduce((s, v) => s + v, 0));
+        conSel[conCtx].borrador = { ...selAmounts };
         const el = document.getElementById('manualSum');
         if (el) el.textContent = `$${tSum.toFixed(2)}`;
         // Si hay ítems de varias tarjetas (aunque el filtro oculte algunos), muestra cuánto va a cada una
@@ -1109,20 +1158,38 @@
         if (des) des.textContent = partes.length > 1 ? partes.map(p => `${getAccName(p.sub)} $${p.monto.toFixed(2)}`).join(' · ') : '';
     }
 
+    const borradorDe = (ls) => Object.fromEntries((ls || []).map(l => [l.clave, l.monto]));
+    // Cancelar deshace lo tocado en la ventana y conserva lo que ya estaba cargado. Tocar fuera guarda lo marcado.
+    function cancelarCon() {
+        conSel[conCtx].borrador = borradorDe(conSel[conCtx].lineas);
+        closeModal();
+    }
+
     function applyCon() {
-        if (!selIds.length) return alert('Selecciona al menos un ítem.');
+        const ctx = conCtx, campo = ctx === 'ahorro' ? ['f_amtAh', 'ah_desc'] : ['f_amt', 'f_desc'];
+        if (!selIds.length) {
+            if (!conSel[ctx].lineas) return alert('Selecciona al menos un ítem.');
+            // Se desmarcó todo lo que estaba cargado
+            conSel[ctx].lineas = null;
+            campo.forEach(id => { document.getElementById(id).value = ''; });
+            ctx === 'ahorro' ? ahVerSeleccion() : verProrrateo();
+            return closeModal();
+        }
         const ls = lineasSel();
         for (const l of ls) {
             if (!(l.monto >= 0.01)) return alert(`Escribe el monto a abonar de "${l.nombre}".`);
             if (l.monto > l.max) return alert(`El abono de "${l.nombre}" supera lo pendiente ($${l.max.toFixed(2)}).`);
         }
-        conNetSigned = c2(repSuma(ls, l => l.cat === '🫴_debo' ? -l.monto : l.monto));
-        const cjs = [...new Set(ls.map(l => l.conj))], n = new Set(ls.map(l => l.id)).size;
-        document.getElementById('f_amt').value = tSum.toFixed(2);
-        document.getElementById('f_desc').value = cjs.length === 1 && cjs[0] ? `Pago: ${conjuntos.find(c => c.id === cjs[0]).nombre}` : n === 1 ? `Abono: ${ls[0].nombre}` : `Abono: ${n} items`;
-        if (curAcc === 'personal') curSub = ls[0].sub || curSub;
-        conciliationActive = true;
-        verProrrateo();
+        const cjs = [...new Set(ls.map(l => l.conj))], n = new Set(ls.map(l => l.id)).size, tipo = ls.every(l => l.aut) ? 'Reposición' : 'Abono';
+        document.getElementById(campo[0]).value = tSum.toFixed(2);
+        document.getElementById(campo[1]).value = cjs.length === 1 && cjs[0] ? `Pago: ${conjuntos.find(c => c.id === cjs[0]).nombre}` : n === 1 ? `${tipo}: ${ls[0].nombre}` : `${tipo}: ${n} items`;
+        conSel[ctx].lineas = ls;
+        conSel[ctx].borrador = borradorDe(ls);
+        if (ctx === 'ahorro') ahVerSeleccion();
+        else {
+            if (curAcc === 'personal') curSub = ls[0].sub || curSub;
+            verProrrateo();
+        }
         closeModal();
     }
 
@@ -1136,31 +1203,69 @@
         return doble;
     }
 
-    function doSave() {
+    // Lo elegido sigue pendiente y por el mismo monto (pudo pagarse en otra pantalla mientras tanto)
+    function lineasVigentes(ls, all) {
+        if (!ls.length) return true;
+        const { sets, libre } = estadoConjuntos(all);
+        return ls.every(l => l.monto <= (l.conj ? sets.find(s => s.id === l.conj)?.items.find(i => i.id === l.id)?.falta || 0 : libre.get(l.id) || 0));
+    }
+
+    async function doSave() {
         const d = document.getElementById('f_date').value, de = document.getElementById('f_desc').value,
               ca = document.getElementById('f_cat').value, am = parseFloat(document.getElementById('f_amt').value);
         if(!d || !de || isNaN(am)) return alert("Datos incompletos");
+        if (curAcc === 'personal' && ca === CAT_A_AHORRO && !(am > 0)) return alert('El monto debe ser mayor a cero.');
 
         // Si el monto final es menor que lo seleccionado, se reparte en proporción a cada cobro
-        let lineas = conciliationActive ? lineasSel() : [];
-        if (lineas.length) {
+        let lineas = conSel.inicio.lineas || [];
+        const conPago = lineas.length > 0;
+        if (conPago) {
             const total = c2(repSuma(lineas, l => l.monto));
             if (!(am > 0)) return alert('Escribe el monto que recibiste o pagaste.');
             if (c2(am) > total) return alert(`El monto supera lo seleccionado ($${total.toFixed(2)}). Selecciona más cobros o registra el excedente aparte.`);
+        }
+        if (dobleToque()) return;
+        if (conPago) {
+            if (!lineasVigentes(lineas, await gsGetLocal())) return alert('Los pendientes cambiaron desde que los elegiste. Vuelve a seleccionarlos.');
             lineas = prorratear(lineas, am);
-            conNetSigned = c2(repSuma(lineas, l => l.cat === '🫴_debo' ? -l.monto : l.monto));
         }
 
-        const tx = db.transaction("trans", "readwrite"), st = tx.objectStore("trans");
+        const tx = db.transaction("trans", "readwrite"), st = tx.objectStore("trans"), nowTs = Date.now();
+        tx.oncomplete = () => {
+            resetUI();
+            refresh();
+            if (curAcc === 'corriente') render();
+            updateCats();
+        };
+        const abonar = (g) => g.ids.forEach(id => {
+            st.get(id).onsuccess = (e) => { if (e.target.result) st.put(aplicarAbono(e.target.result, g.montos[id], { date: d, ts: nowTs, desc: de, acc: curAcc })); };
+        });
+
+        if (curAcc === 'personal' && ca === CAT_A_AHORRO) {
+            const transferId = nuevoTransferId();
+            const base = { date:d, desc:de, cat:ca, status:'paid', kids:[], kidAmounts:{}, transferId };
+            st.add({ ...base, amt:-am, acc:'personal', ts:nowTs });
+            st.add({ ...base, amt:am, acc:'ahorro', ts:nowTs + 1 });
+            return;
+        }
+
+        // Reposición de un autopago: el dinero sale de Personal y vuelve a Ahorro. Es un traslado, no un gasto.
+        const repuestas = lineas.filter(l => l.aut);
+        if (repuestas.length) {
+            const g = agruparLineas(repuestas);
+            const base = { date: d, desc: de, status: 'paid', kids: g.ids, kidAmounts: g.montos, transferId: nuevoTransferId(), reposicion: true };
+            st.add({ ...base, cat: '🤑_pago_prestamo', amt: -g.monto, acc: 'personal', ts: nowTs + 500 });
+            st.add({ ...base, cat: '↩️_reposicion', amt: g.monto, acc: 'ahorro', originAcc: 'personal', isMirror: true, ts: nowTs + 501 });
+            abonar(g);
+            lineas = lineas.filter(l => !l.aut);
+            if (!lineas.length) return;
+        }
 
         let finalAmt;
-        if (ca === '🫴_debo') {
-            finalAmt = 0;
-        } else if (ca === '🤑_pago_prestamo' && conNetSigned !== null) {
-            finalAmt = conNetSigned;
-        } else {
-            finalAmt = (incomeRules.some(r => ca.includes(r)) && ca !== '💳_pago_tarjeta') ? am : -am;
-        }
+        if (ca === '🫴_debo') finalAmt = 0;
+        // Préstamos: lo que me pagan suma y lo que yo pago resta
+        else if (ca === '🤑_pago_prestamo' && conPago) finalAmt = c2(repSuma(lineas, l => l.cat === '🫴_debo' ? -l.monto : l.monto));
+        else finalAmt = (incomeRules.some(r => ca.includes(r)) && ca !== '💳_pago_tarjeta') ? am : -am;
 
         let initialStatus;
         if (ca === '🫴_debo') initialStatus = 'pending';
@@ -1169,22 +1274,9 @@
         else if (ca === '🏦_prestamo') initialStatus = 'pending';
         else initialStatus = 'paid';
 
-        const nowTs = Date.now();
-
-        if (curAcc === 'personal' && ca === CAT_A_AHORRO) {
-            if (!(am > 0)) return alert('El monto debe ser mayor a cero.');
-            if (dobleToque()) return;
-            const transferId = nuevoTransferId();
-            const base = { date:d, desc:de, cat:ca, status:'paid', kids:[], kidAmounts:{}, transferId };
-            st.add({ ...base, amt:-am, acc:'personal', ts:nowTs });
-            st.add({ ...base, amt:am, acc:'ahorro', ts:nowTs + 1 });
-            tx.oncomplete = () => { resetUI(); refresh(); };
-            return;
-        }
         // Pago desde Personal a varias tarjetas: se guarda un pago por cada una, para que cada saldo baje lo que le toca
         const pagaTarjeta = curAcc === 'personal' && ca === '💳_pago_tarjeta';
-        const grupos = pagaTarjeta && conciliationActive ? seleccionPorTarjeta(lineas) : [];
-        if (dobleToque()) return;
+        const grupos = pagaTarjeta ? seleccionPorTarjeta(lineas) : [];
         const sel = agruparLineas(lineas);
         const partes = grupos.length > 1 ? grupos : [{ ...sel, sub: curSub, monto: am }];
         const conjDe = (p) => Object.keys(p.conj).length ? { conj: p.conj } : {}; // qué parte del pago es de cada conjunto
@@ -1201,25 +1293,8 @@
             st.add({ ...comun, desc: `PAGO: ${de}`, cat: '💳_pago', amt: p.monto, acc: 'corriente', originAcc: 'personal', isMirror: true, ts: nowTs + i * 10 + 1 });
         });
 
-        if (conciliationActive) {
-            sel.ids.forEach(id => {
-                const montoAplicar = sel.montos[id];
-                if (montoAplicar <= 0) return;
-                st.get(id).onsuccess = (e) => {
-                    let res = e.target.result;
-                    if(!res) return;
-                    aplicarAbono(res, montoAplicar, { date: d, ts: Date.now(), desc: de, acc: curAcc });
-                    st.put(res);
-                };
-            });
-        }
-
-        st.add(entry).onsuccess = () => {
-            resetUI();
-            refresh();
-            if(curAcc === 'corriente') render();
-            updateCats();
-        };
+        abonar(sel);
+        st.add(entry);
     }
 
     function resetUI() {
@@ -1606,6 +1681,9 @@
                     if (r.status === 'paid' && r.paidDate) liqLine = `<br><small style="color:#166534;">✅ Liquidado: ${r.paidDate}</small>`;
                     else if (r.lastPaymentDate) liqLine = `<br><small style="color:#b45309;">⏳ ${r.abonado > 0 ? `Abonado $${c2(r.abonado).toFixed(2)} · Falta $${saldoDe(r).toFixed(2)}` : 'Último abono'} (${r.lastPaymentDate})</small>`;
                 }
+
+                const tag = tagReponer(r, e.target.result);
+                if (tag) liqLine = `<br>${tag}`;
 
                 const saldoLabel = regAccFilter === 'all' ? 'Global' : 'Saldo';
 
@@ -2079,7 +2157,7 @@
             const abonos = idx.get(r.id) || [];
             const pagado = r.cat === '📅_cuotas' ? c2((r.cuotas_pagadas || 0) * deudaDe(r) + (r.abonado || 0)) : c2(r.abonado);
             if (r.status === 'paid') {
-                html += `<p style="font-size:0.85rem;color:#166534;"><b>✅ Liquidado por completo.</b>${r.paidDate ? ` — ${r.paidDate}` : ''}</p>`;
+                if (!(r.autopagoId && r.acc === 'ahorro')) html += `<p style="font-size:0.85rem;color:#166534;"><b>✅ Liquidado por completo.</b>${r.paidDate ? ` — ${r.paidDate}` : ''}</p>`;
             } else if (pagado > 0) {
                 html += caja(fila('Deuda original', dinero(dispAmt)) + fila('Abonado hasta hoy', dinero(pagado), '#166534') + fila('Pendiente', dinero(Math.max(0, c2(dispAmt - pagado))), '#b45309')
                     + (r.cat === '📅_cuotas' ? fila('Cuotas pagadas', `${r.cuotas_pagadas || 0} de ${r.total_cuotas}`) : ''), '#fcd34d');
@@ -2114,6 +2192,8 @@
                 html += caja(`<b style="font-size:0.9rem;">${ahEsc(kid.desc)}</b> <small style="color:#64748b;">${kid.date}</small>${det}`);
             });
         }
+        const repo = r.cat === '🫴_debo' ? r : deudaAutopago(r, all);
+        if (r.autopagoId && repo) html += `<p>${tagReponer(r, all)}</p>` + (repo.status === 'pending' ? `<button class="tj-quitar" onclick="cancelarReposicion(${repo.id})">Ya no lo voy a reponer</button>` : '');
         html += `<button onclick="closeModal()" class="btn-save" style="background:var(--text-dark); margin-top:15px">Cerrar</button>`;
         content.innerHTML = html;
         modal.classList.add('show');
@@ -2150,6 +2230,24 @@
                     st.put(x);
                 });
                 tx.oncomplete = () => { closeModal(); render(); refresh(); renderAhorro(); };
+                return;
+            }
+            // Si cambia un gasto con autopago, cambia también lo que falta reponer
+            if (r.autopagoId && r.acc === 'ahorro') {
+                const nuevo = c2(Math.abs(nAmt)), cambia = nuevo !== c2(Math.abs(r.amt));
+                st.getAll().onsuccess = (ev) => {
+                    const deuda = deudaAutopago(r, ev.target.result);
+                    if (cambia && deuda && !deuda.cerrado) {
+                        if (!(nuevo > 0) || nuevo < c2(deuda.abonado)) return alert(`Ya repusiste $${c2(deuda.abonado).toFixed(2)} de este gasto. El monto no puede ser menor.`);
+                        deuda.debtAmt = nuevo;
+                        deuda.status = 'pending';
+                        delete deuda.paidDate; delete deuda.paidTs;
+                        st.put(repararRegistro(deuda));
+                    }
+                    r.amt = -nuevo;
+                    st.put(r);
+                    tx.oncomplete = () => { closeModal(); render(); refresh(); renderAhorro(); };
+                };
                 return;
             }
             if (r.cat === '🫴_debo') { r.debtAmt = nAmt; r.amt = 0; }
@@ -2211,10 +2309,13 @@
                 tx.oncomplete = () => { closeModal(); render(); refresh(); renderAhorro(); };
                 return;
             }
-            const pareja = entry ? parejaDe(entry, await gsGetLocal()) : null;
+            const todos = await gsGetLocal(), deuda = entry && entry.acc === 'ahorro' ? deudaAutopago(entry, todos) : null;
+            if (deuda && deuda.abonado > 0) return alert(`Ya repusiste $${c2(deuda.abonado).toFixed(2)} de este gasto. Borra primero esas reposiciones.`);
+            const pareja = entry ? parejaDe(entry, todos) : null;
             await revertirHijos(entry && entry.isMirror && pareja ? pareja : entry);
             const tx = db.transaction("trans", "readwrite");
             tx.objectStore("trans").delete(id);
+            if (deuda) tx.objectStore("trans").delete(deuda.id); // el préstamo por reponer de este gasto
             if (pareja) tx.objectStore("trans").delete(pareja.id); // las dos partes del mismo pago de tarjeta
             tx.oncomplete = () => {
                 closeModal();
@@ -2283,7 +2384,7 @@
     const repMesCorto = (iso) => `${iso.slice(0, 7)} ${new Date(`${iso.slice(0, 7)}-01T00:00:00`).toLocaleDateString('es-SV', { month: 'short' }).replace('.', '')}`;
     const repSuma = (rs, fn = (r) => r.amt) => rs.reduce((s, r) => s + fn(r), 0);
     const repCuenta = (r) => getAccName(getAccountKey(r));
-    const REP_TILDES = { 'dia a dia': 'Día a día', 'recreacion': 'Recreación', 'prestamo': 'Préstamo', 'pago prestamo': 'Pago de préstamo', 'pago tarjeta': 'Pago de tarjeta', 'retiro ahorro': 'Retiro de ahorro' };
+    const REP_TILDES = { 'reposicion': 'Reposición a ahorro', 'dia a dia': 'Día a día', 'recreacion': 'Recreación', 'prestamo': 'Préstamo', 'pago prestamo': 'Pago de préstamo', 'pago tarjeta': 'Pago de tarjeta', 'retiro ahorro': 'Retiro de ahorro' };
     const repCat = (r) => { const l = splitCatEmoji(r.cat).label; return REP_TILDES[l] || l.charAt(0).toUpperCase() + l.slice(1).toLowerCase(); };
     const repCuentas = () => ['personal', 'ahorro', ...tarjetas()];
 
@@ -2313,7 +2414,7 @@
                 nota: r.cat === '📅_cuotas' ? `cuota ${(r.cuotas_pagadas || 0) + 1} de ${r.total_cuotas}` : '',
                 dias: v ? v.days : null, vence: v ? v.label : '' };
         });
-        return { debo: pend.filter(p => !p.meDeben).sort((a, b) => (a.dias ?? 9999) - (b.dias ?? 9999)), meDeben: pend.filter(p => p.meDeben) };
+        return { reponer: pend.filter(p => p.r.autopagoId), debo: pend.filter(p => !p.meDeben && !p.r.autopagoId).sort((a, b) => (a.dias ?? 9999) - (b.dias ?? 9999)), meDeben: pend.filter(p => p.meDeben) };
     }
 
     /* ================= EXPORTAR AUDITORÍA PDF ================= */
@@ -2446,6 +2547,7 @@
         };
         tablaPend('Lo que debes pagar', pend.debo, ROJO, 'Total por pagar');
         tablaPend('Lo que te deben', pend.meDeben, VERDE, 'Total por cobrar');
+        tablaPend('Lo que falta reponer a tu ahorro', pend.reponer, [194,65,12], 'Total por reponer');
 
         // --- Detalle por mes ---
         const conSaldo = !consolidado && !searchQ;
@@ -2606,8 +2708,8 @@
             const p = repPendientes(datos);
             wp.addRow(['Fecha', 'Tipo', 'Cuenta', 'Descripción', 'Detalle', 'Vence', 'Días', 'Falta']);
             cabecera(wp.getRow(1));
-            [...p.debo, ...p.meDeben].forEach(x => {
-                const row = wp.addRow([fecha(x.r.date), x.meDeben ? 'Me deben' : 'Debo pagar', repCuenta(x.r), x.r.desc, x.nota, x.vence, x.dias, r2(x.saldo)]);
+            [...p.debo, ...p.meDeben, ...p.reponer].forEach(x => {
+                const row = wp.addRow([fecha(x.r.date), x.meDeben ? 'Me deben' : x.r.autopagoId ? 'Reponer a Ahorro' : 'Debo pagar', repCuenta(x.r), x.r.desc, x.nota, x.vence, x.dias, r2(x.saldo)]);
                 row.getCell(1).numFmt = 'dd/mm/yyyy'; row.getCell(8).numFmt = DIN;
             });
             [12, 13, 14, 38, 16, 12, 8, 13].forEach((w, i) => { wp.getColumn(i + 1).width = w; });
@@ -3083,7 +3185,7 @@
 
             const { sets, libre } = estadoConjuntos(fullData);
             renderConjuntos(sets);
-            const pendientes = fullData.filter(r => libre.get(r.id) > 0);
+            const pendientes = fullData.filter(r => libre.get(r.id) > 0 && !r.autopagoId);
             waSeleccionados = waSeleccionados.filter(s => libre.get(s.id) > 0);
             waRenderChecklist(pendientes, libre);
         };
@@ -3429,11 +3531,10 @@
     /* ================= CUENTA DE AHORRO ================= */
     const CAT_A_AHORRO = '💰_ahorro', CAT_RETIRO = '↩️_retiro_ahorro';
     // Los traslados entre cuentas propias no son ingreso ni gasto.
-    const esTraslado = (r) => !!r.transferId && (r.cat === CAT_A_AHORRO || r.cat === CAT_RETIRO);
+    const esTraslado = (r) => !!r.transferId && (r.reposicion || r.cat === CAT_A_AHORRO || r.cat === CAT_RETIRO);
     const nuevoTransferId = () => `t${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
     const ahEsc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
     const deudaDe = (r) => r.cat === '📅_cuotas' ? c2(Math.abs(r.amt) / r.total_cuotas) : (r.cat === '🫴_debo' ? (r.debtAmt || 0) : Math.abs(r.amt));
-    let ahPendientes = new Map();
 
     function renderAhorro() {
         if (!db) return;
@@ -3451,22 +3552,14 @@
             document.getElementById('ahMigrar').classList.toggle('hidden', !anteriores.length);
             document.getElementById('ahMigrar').textContent = `📦 Mover ${anteriores.length} ahorros anteriores a esta cuenta`;
 
-            const pend = all.filter(r => r.status === 'pending' && (
-                r.cat === '🫴_debo' || (r.acc === 'corriente' && r.amt < 0 && ['🛒_dia_a_dia','📉_pasivo','🍕_recreacion','📅_cuotas'].includes(r.cat))));
-            const { sets, libre } = estadoConjuntos(all), porPagar = new Set(pend.map(r => r.id));
-            // Se puede pagar un conjunto (por destino) o un cobro suelto
-            const opCj = sets.flatMap(s => porDestino({ ...s, items: s.items.filter(i => i.falta && porPagar.has(i.id)) }).map(g => ({ valor: `${s.id}|${g.cuenta}`, desc: s.nombre, cuenta: g.cuenta, max: g.falta, lineas: g.items.map(i => ({ clave: i.id, nombre: i.r.desc.trim(), id: i.id, monto: i.falta, conj: s.id })) })));
-            const opSueltos = pend.filter(r => libre.get(r.id) > 0).map(r => ({ valor: String(r.id), desc: r.desc, cuenta: getAccountKey(r), max: libre.get(r.id), lineas: [{ clave: r.id, nombre: r.desc.trim(), id: r.id, monto: libre.get(r.id), conj: '' }] }));
-            ahPendientes = new Map([...opCj, ...opSueltos].map(o => [o.valor, o]));
-            const sel = document.getElementById('ah_pend'), antes = sel.value;
-            const opciones = (l) => l.map(o => `<option value="${o.valor}">${ahEsc(o.desc)} (${ahEsc(getAccName(o.cuenta))}) — $${o.max.toFixed(2)}</option>`).join('');
-            sel.innerHTML = (opCj.length ? `<optgroup label="Conjuntos">${opciones(opCj)}</optgroup>` : '') + (opSueltos.length ? `<optgroup label="Pendientes sueltos">${opciones(opSueltos)}</optgroup>` : '') || '<option value="">Sin pendientes</option>';
-            if (ahPendientes.has(antes)) sel.value = antes;
+            const reponer = c2(repSuma(all.filter(r => r.autopagoId && r.cat === '🫴_debo' && r.status === 'pending'), saldoDe)), caja = document.getElementById('ahReponer');
+            caja.classList.toggle('hidden', !reponer);
+            caja.querySelector('b').textContent = `$${reponer.toFixed(2)}`;
             ahTipoChange();
 
             document.getElementById('ahList').innerHTML = movs.length ? movs.map(r => `
                 <div class="reg-item" style="border-left-color:${r.amt > 0 ? 'var(--success)' : 'var(--danger)'}" onclick="showDetail(${r.id})">
-                    <div class="reg-info"><small>${r.date}</small><b>${ahEsc(r.cat.replace(/_/g, ' '))}</b><span>${ahEsc(r.desc)}</span></div>
+                    <div class="reg-info"><small>${r.date}</small><b>${ahEsc(r.cat.replace(/_/g, ' '))}</b><span>${ahEsc(r.desc)}</span>${tagReponer(r, all)}</div>
                     <div style="text-align:right; margin-right:30px; font-weight:bold; color:${r.amt > 0 ? 'var(--success)' : 'var(--danger)'}">${r.amt > 0 ? '+' : '-'}$${Math.abs(r.amt).toFixed(2)}</div>
                     <button class="edit-btn" onclick="event.stopPropagation(); editReg(${r.id})">✏️</button>
                 </div>`).join('') : '<div style="background:white; padding:25px; border-radius:14px; text-align:center; color:#94a3b8;">Aún no hay movimientos de ahorro.</div>';
@@ -3477,64 +3570,107 @@
         const t = document.getElementById('ah_tipo').value;
         document.getElementById('ahGrpCat').classList.toggle('hidden', t !== 'gasto');
         document.getElementById('ahGrpPend').classList.toggle('hidden', t !== 'pago');
-        ahVerProrrateo();
+        document.getElementById('ahAutopago').classList.toggle('hidden', t !== 'gasto');
+        ahVerSeleccion();
     }
 
-    // Al elegir un pendiente, propone su saldo completo (se puede abonar menos).
+    // Cambiar de movimiento limpia lo del anterior; tocar otra vez "Pagar un pendiente" reabre la ventana
+    let ahTipoPrevio = 'entrada';
+    function ahElegirTipo(v) {
+        if (v !== ahTipoPrevio) {
+            setAutopago(false);
+            if (conSel.ahorro.lineas) ['f_amtAh', 'ah_desc'].forEach(id => { document.getElementById(id).value = ''; });
+            limpiarSeleccion('ahorro');
+        }
+        ahTipoPrevio = v;
+        ahTipoChange();
+        if (v === 'pago') openConciliacion('pago', 'ahorro');
+    }
+
+    function ahVerSeleccion() {
+        const ls = conSel.ahorro.lineas || [], n = new Set(ls.map(l => l.id)).size;
+        document.getElementById('ah_pend').innerHTML = `<span>${ls.length ? `${n} cobro${n > 1 ? 's' : ''} · $${c2(repSuma(ls, l => l.monto)).toFixed(2)}` : 'Elegir conjuntos o pendientes'}</span><i aria-hidden="true"></i>`;
+        ahVerProrrateo();
+    }
     function ahVerProrrateo() {
-        const o = document.getElementById('ah_tipo').value === 'pago' ? ahPendientes.get(document.getElementById('ah_pend').value) : null;
-        pintarProrrateo('ahProrrateo', o ? o.lineas : [], c2(parseFloat(document.getElementById('f_amtAh').value)));
+        pintarProrrateo('ahProrrateo', conSel.ahorro.lineas || [], c2(parseFloat(document.getElementById('f_amtAh').value)));
     }
 
-    function ahPendChange() {
-        const o = ahPendientes.get(document.getElementById('ah_pend').value);
-        if (o) document.getElementById('f_amtAh').value = o.max.toFixed(2);
-        ahVerProrrateo();
+    function tagReponer(r, all) {
+        const d = r.cat === '🫴_debo' ? r : deudaAutopago(r, all);
+        if (!r.autopagoId || !d) return '';
+        return d.status === 'pending' ? `<span class="tag-reponer falta">Por reponer $${saldoDe(d).toFixed(2)}</span>` : `<span class="tag-reponer">Repuesto $${c2(d.abonado).toFixed(2)}</span>`;
     }
 
-    function ahSave() {
+    async function ahSave() {
         const tipo = document.getElementById('ah_tipo').value;
         const date = document.getElementById('ah_date').value;
-        let desc = document.getElementById('ah_desc').value.trim();
-        const am = Math.round(parseFloat(document.getElementById('f_amtAh').value) * 100) / 100;
-        const pend = tipo === 'pago' ? ahPendientes.get(document.getElementById('ah_pend').value) : null;
-        if (tipo === 'pago') {
-            if (!pend) return alert('Selecciona un pendiente.');
-            if (am > pend.max) return alert(`El monto supera lo pendiente ($${pend.max.toFixed(2)}).`);
-            if (!desc) desc = `Pago: ${pend.desc}`;
-        }
+        const desc = document.getElementById('ah_desc').value.trim();
+        const am = c2(parseFloat(document.getElementById('f_amtAh').value));
+        let lineas = tipo === 'pago' ? conSel.ahorro.lineas : [];
+        if (!lineas) { openConciliacion('pago', 'ahorro'); return; }
         if (!date || !desc || !(am > 0)) return alert('Datos incompletos');
+        const total = c2(repSuma(lineas, l => l.monto));
+        if (lineas.length && am > total) return alert(`El monto supera lo seleccionado ($${total.toFixed(2)}).`);
         if (dobleToque()) return;
 
-        db.transaction('trans', 'readonly').objectStore('trans').getAll().onsuccess = (e) => {
-            const saldo = e.target.result.filter(r => r.acc === 'ahorro').reduce((s, r) => s + r.amt, 0);
-            if (tipo !== 'entrada' && am > saldo + 0.005 && !confirm(`Tu ahorro es $${saldo.toFixed(2)} y quedará en negativo. ¿Continuar?`)) return;
+        const all = await gsGetLocal();
+        if (!lineasVigentes(lineas, all)) return alert('Los pendientes cambiaron desde que los elegiste. Vuelve a seleccionarlos.');
+        const saldo = c2(repSuma(all.filter(r => r.acc === 'ahorro')));
+        if (tipo !== 'entrada' && am > saldo && !confirm(`Tu ahorro es $${saldo.toFixed(2)} y quedará en negativo. ¿Continuar?`)) return;
 
-            const tx = db.transaction('trans', 'readwrite'), st = tx.objectStore('trans');
-            const ts = Date.now();
-            const base = { date, desc, acc: 'ahorro', status: 'paid', kids: [], kidAmounts: {}, ts };
+        const tx = db.transaction('trans', 'readwrite'), st = tx.objectStore('trans');
+        const ts = Date.now();
+        const base = { date, desc, acc: 'ahorro', status: 'paid', kids: [], kidAmounts: {}, ts };
 
-            if (tipo === 'entrada') st.add({ ...base, cat: '📥_ingreso', amt: am });
-            else if (tipo === 'gasto') st.add({ ...base, cat: document.getElementById('ah_cat').value, amt: -am });
-            else if (tipo === 'retiro') {
-                const transferId = nuevoTransferId();
-                st.add({ ...base, cat: CAT_RETIRO, amt: -am, transferId });
-                st.add({ ...base, cat: CAT_RETIRO, amt: am, acc: 'personal', transferId, ts: ts + 1 });
-            } else {
-                const transferId = nuevoTransferId();
-                const g = agruparLineas(prorratear(pend.lineas, am));
-                const comun = { kids: g.ids, kidAmounts: g.montos, transferId };
-                st.add({ ...base, ...comun, ...(Object.keys(g.conj).length ? { conj: g.conj } : {}), cat: '💳_pago_desde_ahorro', amt: -am });
+        if (tipo === 'entrada') st.add({ ...base, cat: '📥_ingreso', amt: am });
+        else if (tipo === 'gasto') {
+            const enlace = ahAutopago ? { autopagoId: `a${ts}` } : {};
+            st.add({ ...base, ...enlace, cat: document.getElementById('ah_cat').value, amt: -am });
+            // Autopago: el gasto sale de Ahorro y queda en Personal como préstamo por reponer
+            if (ahAutopago) st.add({ ...base, ...enlace, cat: '🫴_debo', amt: 0, debtAmt: am, acc: 'personal', status: 'pending', ts: ts + 1 });
+        } else if (tipo === 'retiro') {
+            const transferId = nuevoTransferId();
+            st.add({ ...base, cat: CAT_RETIRO, amt: -am, transferId });
+            st.add({ ...base, cat: CAT_RETIRO, amt: am, acc: 'personal', transferId, ts: ts + 1 });
+        } else {
+            // Un pago por cada destino (tarjeta o deuda personal), con el reparto proporcional si es parcial
+            seleccionPorTarjeta(prorratear(lineas, am)).forEach((g, i) => {
+                const comun = { kids: g.ids, kidAmounts: g.montos, transferId: nuevoTransferId(), ts: ts + i * 10 };
+                st.add({ ...base, ...comun, ...(Object.keys(g.conj).length ? { conj: g.conj } : {}), cat: '💳_pago_desde_ahorro', amt: -g.monto });
                 // Pago de tarjeta: también se abona en la cuenta corriente para que baje su saldo.
-                if (pend.cuenta !== 'personal') st.add({ ...base, ...comun, desc: `PAGO: ${desc}`, cat: '💳_pago', amt: am, acc: 'corriente', subAcc: pend.cuenta, originAcc: 'ahorro', isMirror: true, ts: ts + 1 });
+                if (g.sub !== 'personal') st.add({ ...base, ...comun, desc: `PAGO: ${desc}`, cat: '💳_pago', amt: g.monto, acc: 'corriente', subAcc: g.sub, originAcc: 'ahorro', isMirror: true, ts: ts + i * 10 + 1 });
                 g.ids.forEach(id => { st.get(id).onsuccess = (ev) => { st.put(aplicarAbono(ev.target.result, g.montos[id], { date, ts, desc, acc: 'ahorro' })); }; });
-            }
-            tx.oncomplete = () => {
-                document.getElementById('ah_desc').value = '';
-                document.getElementById('f_amtAh').value = '';
-                renderAhorro(); refresh();
-            };
+            });
+        }
+        tx.oncomplete = () => {
+            document.getElementById('ah_desc').value = '';
+            document.getElementById('f_amtAh').value = '';
+            limpiarSeleccion('ahorro');
+            setAutopago(false);
+            renderAhorro(); refresh();
         };
+    }
+
+    /* --- Autopago: me presto de mi ahorro y lo repongo después --- */
+    let ahAutopago = false;
+    function setAutopago(v) {
+        ahAutopago = v;
+        const b = document.getElementById('ahAutopago');
+        b.setAttribute('aria-pressed', v);
+        b.classList.toggle('on', v);
+        document.getElementById('ahAutopagoNota').classList.toggle('hidden', !v);
+    }
+    const deudaAutopago = (r, all) => r.autopagoId ? all.find(x => x.autopagoId === r.autopagoId && x.cat === '🫴_debo') : null;
+
+    // Decidir no reponer (o no reponer el resto): el gasto se queda como salida de Ahorro
+    async function cancelarReposicion(id) {
+        const d = (await gsGetLocal()).find(r => r.id === id), falta = saldoDe(d);
+        if (!confirm(`¿Ya no repondrás $${falta.toFixed(2)} de "${d.desc}"?\n\nEl gasto se queda como salida de Ahorro y dejará de aparecer en Pago Préstamo.`)) return;
+        const tx = db.transaction('trans', 'readwrite'), st = tx.objectStore('trans');
+        if (d.abonado > 0) st.put({ ...d, debtAmt: c2(d.abonado), status: 'paid', cerrado: true, paidDate: todayLocalISO(), paidTs: Date.now() });
+        else st.delete(id);
+        tx.oncomplete = () => { closeModal(); render(); refresh(); renderAhorro(); };
     }
 
     // Registros "Ahorro" creados antes de existir esta cuenta: el usuario decide cómo afectan a Personal.
@@ -3685,6 +3821,55 @@
         return !localStorage.getItem('finDanielSettings') && !all.length;
     }
 
+    /* ================= LISTAS DESPLEGABLES PROPIAS ================= */
+    // La lista del teléfono no avisa cuando se toca la opción que ya estaba elegida. Esta sí: por eso al volver
+    // a tocar "Pago Tarjeta" se abre de nuevo la ventana. El <select> sigue guardando el valor.
+    function mejorarLista(id) {
+        const sel = document.getElementById(id), btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `${id}_btn`;
+        btn.className = 'input-ctrl lista-btn';
+        btn.setAttribute('aria-haspopup', 'listbox');
+        btn.onclick = () => abrirLista(id);
+        sel.classList.add('hidden');
+        sel.after(btn);
+        new MutationObserver(() => pintarLista(id)).observe(sel, { childList: true });
+        pintarLista(id);
+    }
+    function pintarLista(id) {
+        const sel = document.getElementById(id), btn = document.getElementById(`${id}_btn`), texto = sel.selectedOptions[0]?.textContent || '';
+        btn.innerHTML = `<span>${ahEsc(texto)}</span><i aria-hidden="true"></i>`;
+        btn.setAttribute('aria-label', `${sel.dataset.titulo || ''}: ${texto}`);
+    }
+    function abrirLista(id) {
+        const sel = document.getElementById(id), btn = document.getElementById(`${id}_btn`), capa = document.getElementById('listaFlotante');
+        const n = id === 'f_cat' ? Object.keys(conSel.inicio.borrador).length : id === 'ah_tipo' ? Object.keys(conSel.ahorro.borrador).length : 0;
+        capa.innerHTML = `<div class="lista-panel" role="listbox" aria-label="${ahEsc(sel.dataset.titulo || '')}">${[...sel.options].map((o, i) => `<button type="button" role="option" aria-selected="${o.selected}" onclick="elegirLista('${id}', ${i})"><span>${ahEsc(o.textContent)}${o.selected && n ? `<small>${n} seleccionado${n > 1 ? 's' : ''} · toca para ver</small>` : ''}</span><b aria-hidden="true">${o.selected ? '✓' : ''}</b></button>`).join('')}</div>`;
+        capa.classList.add('show');
+        // Se abre hacia abajo si cabe; si no, hacia arriba
+        const p = capa.firstElementChild, r = btn.getBoundingClientRect(), alto = window.visualViewport?.height || innerHeight;
+        const abajo = alto - r.bottom - 14, arriba = r.top - 14, haciaAbajo = abajo >= Math.min(p.scrollHeight, 260) || abajo >= arriba;
+        p.style.left = `${r.left}px`; p.style.width = `${r.width}px`;
+        p.style.maxHeight = `${Math.max(120, haciaAbajo ? abajo : arriba)}px`;
+        if (haciaAbajo) p.style.top = `${r.bottom + 6}px`; else p.style.top = `${r.top - 6 - Math.min(p.scrollHeight, arriba)}px`;
+        p.querySelector('[aria-selected=true]')?.focus({ preventScroll: true });
+    }
+    function cerrarLista() { document.getElementById('listaFlotante').classList.remove('show'); }
+    function elegirLista(id, i) {
+        const sel = document.getElementById(id);
+        sel.selectedIndex = i;
+        cerrarLista();
+        pintarLista(id);
+        document.getElementById(`${id}_btn`).focus({ preventScroll: true });
+        sel.dispatchEvent(new Event('change')); // avisa siempre, aunque sea la misma opción
+    }
+    document.getElementById('listaFlotante').addEventListener('keydown', (e) => {
+        const ops = [...e.currentTarget.querySelectorAll('[role=option]')], i = ops.indexOf(document.activeElement);
+        if (e.key === 'Escape') cerrarLista();
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); ops[(i + (e.key === 'ArrowDown' ? 1 : ops.length - 1)) % ops.length].focus(); }
+    });
+    ['f_cat', 'ah_tipo', 'ah_cat'].forEach(mejorarLista);
+
     /* ================= IPHONE Y ANDROID ================= */
     // Con el teclado abierto, las ventanas ocupan solo la parte visible de la pantalla
     if (window.visualViewport) {
@@ -3705,14 +3890,16 @@
     // Android: el botón o gesto Atrás cierra la ventana abierta o vuelve a Inicio, en lugar de salir de la app
     if (document.documentElement.dataset.so === 'android') {
         const modal = document.getElementById('modalGeneric');
+        const lista = document.getElementById('listaFlotante');
         const enInicio = () => document.getElementById('tab-inicio').classList.contains('active');
         let guardia = false;
-        const proteger = () => { if (!guardia && (modal.classList.contains('show') || !enInicio())) { history.pushState({ guardia: 1 }, ''); guardia = true; } };
-        new MutationObserver(proteger).observe(modal, { attributes: true, attributeFilter: ['class'] });
+        const proteger = () => { if (!guardia && (modal.classList.contains('show') || lista.classList.contains('show') || !enInicio())) { history.pushState({ guardia: 1 }, ''); guardia = true; } };
+        [modal, lista].forEach(e => new MutationObserver(proteger).observe(e, { attributes: true, attributeFilter: ['class'] }));
         document.querySelector('.tab-bar').addEventListener('click', proteger);
         window.addEventListener('popstate', () => {
             guardia = false;
-            if (modal.classList.contains('show')) { closeModal(); setTimeout(proteger, 0); }
+            if (lista.classList.contains('show')) { cerrarLista(); setTimeout(proteger, 0); }
+            else if (modal.classList.contains('show')) { closeModal(); setTimeout(proteger, 0); }
             else if (!enInicio()) nav('inicio', document.querySelector('.tab-item'));
             else history.back();
         });
