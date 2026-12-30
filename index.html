@@ -35,13 +35,18 @@
         .tab-content { display: none; width: 100%; }
         .tab-content.active { display: block; }
 
-        .main-card { background: var(--primary-p); color: white; padding: 25px; border-radius: 20px; text-align: center; margin-bottom: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .main-card { background: var(--primary-p); color: white; padding: 18px 20px; border-radius: 20px; text-align: center; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
         .main-card.corriente-mode { background: var(--primary-c); color: var(--text-dark); }
-        .main-card h1 { font-size: 2.8rem; margin: 10px 0; font-weight: bold; }
+        .main-card h1 { font-size: 2.8rem; line-height: 1.15; margin: 2px 0 0; font-weight: bold; }
 
-        .pill { background: rgba(0,0,0,0.1); padding: 6px 12px; border-radius: 12px; font-size: 0.8rem; margin: 4px 0; display: inline-block; }
 
-        .info-panel { background: #fef9c3; border: 1px solid #fde047; padding: 15px; border-radius: 15px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; text-align: center; font-size: 0.75rem; color: #854d0e; }
+        /* Barra de datos: la misma en Personal, tarjetas y Ahorro; solo cambia cuántos espacios tiene */
+        .barra-datos { --barra: #dbeafe; --barra-t: #1e40af; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); min-height: 58px; box-sizing: border-box; padding: 10px 4px; margin-bottom: 14px; border-radius: 15px; background: var(--barra); color: var(--barra-t); text-align: center; }
+        .barra-datos div { min-width: 0; padding: 0 3px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+        .barra-datos div + div { border-left: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+        .barra-datos span { font-size: clamp(0.68rem, 2.9vw, 0.78rem); white-space: nowrap; }
+        .barra-datos b { font-size: clamp(0.78rem, 3.6vw, 1rem); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .barra-datos .mal { color: #b91c1c; } .barra-datos .bien { color: #166534; }
         
         /* --- Selector directo de 3 cuentas + engranaje --- */
         .acc-selector { display: flex; align-items: center; gap: 5px; background: #E2E8F0; padding: 5px; border-radius: 14px; margin-bottom: 18px; }
@@ -224,7 +229,7 @@
         .acc-btn span { overflow: hidden; text-overflow: ellipsis; }
         .reg-acc-pills { grid-auto-columns: minmax(60px, 1fr); }
         .main-card.corriente-mode { background: var(--acc); color: var(--acc-on); }
-        #panelC { background: var(--acc-soft); border-color: transparent; color: var(--acc-soft-t); }
+        #panelC { --barra: var(--acc-soft); --barra-t: var(--acc-soft-t); }
         .nest-columns { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
         .nest-head-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
         .nest-head-tools .con-filter { max-width: 150px; }
@@ -304,7 +309,9 @@
         .lista-btn i { flex-shrink: 0; width: 8px; height: 8px; border: solid #475569; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
         #listaFlotante { display: none; position: fixed; inset: 0; z-index: 3000; background: rgba(15,23,42,0.12); }
         #listaFlotante.show { display: block; }
-        .lista-panel { position: fixed; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 6px; background: white; border-radius: 18px; box-shadow: 0 12px 40px rgba(15,23,42,0.28); }
+        #listaFlotante { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+        .lista-panel { position: fixed; box-sizing: border-box; display: flex; overflow: hidden; isolation: isolate; background: white; border-radius: 18px; box-shadow: 0 12px 40px rgba(15,23,42,0.28); }
+        .lista-panel > div { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
         .lista-panel button { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: none; border-radius: 12px; background: none; color: var(--text-dark); font-size: 1rem; text-align: left; cursor: pointer; }
         .lista-panel button[aria-selected=true] { background: #eff6ff; font-weight: 700; } .lista-panel button:active { background: #dbeafe; }
         .lista-panel small { display: block; color: #1d4ed8; font-size: 0.75rem; font-weight: 600; } .lista-panel b { color: var(--primary-p); }
@@ -337,7 +344,6 @@
             .reg-actions .btn-pdf-top { padding: 9px 8px; font-size: 0.75rem; gap: 3px; }
             .gs-btn { padding: 12px 6px; font-size: 0.82rem; gap: 5px; }
             .tab-item { font-size: 0.65rem; }
-            .info-panel { padding: 12px 8px; gap: 6px; }
             .con-head h3 { font-size: 1rem; }
             .con-cancel { font-size: 0.78rem !important; }
             .tj-fila { gap: 7px; padding: 8px; }
@@ -356,7 +362,7 @@
         [data-so="ios"] .tab-bar { left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 480px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); padding: 6px; border-radius: 32px; border: 1px solid rgba(255,255,255,0.65); background: linear-gradient(180deg, rgba(255,255,255,0.93), rgba(255,255,255,0.86)); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); box-shadow: 0 8px 30px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.8); }
         [data-so="ios"] .tab-item { padding: 6px 2px; border-radius: 26px; color: #475569; }
         [data-so="ios"] .tab-item.active { background: rgba(37,99,235,0.13); color: #1d4ed8; }
-        [data-so="ios"] .main-card, [data-so="ios"] .form-card { border-radius: 26px; }
+        [data-so="ios"] .main-card, [data-so="ios"] .form-card { border-radius: 26px; } [data-so="ios"] .barra-datos { border-radius: 20px; }
         [data-so="ios"] .btn-save, [data-so="ios"] .con-actions button { border-radius: 16px; font-weight: 600; }
         [data-so="ios"] .btn-save:active, [data-so="ios"] .gs-btn:active, [data-so="ios"] .btn-pdf-top:active { opacity: 0.65; }
         [data-so="ios"] .form-label { font-weight: 500; }
@@ -394,15 +400,8 @@
         <div class="main-card" id="mainCard">
             <span id="labelAcc">Cuenta Personal</span>
             <h1 id="balDisplay">$0.00</h1>
-            <div id="boxDaily" class="pill">Disponible/día: <b id="valDaily">$0.00</b></div><br>
-            <div class="pill">Disponible: <b id="valProj">$0.00</b></div>
         </div>
-        
-        <div id="panelC" class="info-panel hidden">
-            <div>🗓️ Corte<br><b>Día <span id="valCutDay">9</span></b></div>
-            <div>💵 Pago<br><b>Día <span id="valPayDay">6</span></b></div>
-            <div>💳 Límite<br><b id="valLimit">$400.00</b></div>
-        </div>
+        <div id="panelC" class="barra-datos"></div>
 
         <!-- Personal + todas las tarjetas activas -->
         <div class="acc-selector">
@@ -425,10 +424,8 @@
         <div class="main-card">
             <span>Cuenta Ahorro</span>
             <h1 id="ahSaldo">$0.00</h1>
-            <div class="pill">Entradas del mes: <b id="ahMesIn">$0.00</b></div><br>
-            <div class="pill">Salidas del mes: <b id="ahMesOut">$0.00</b></div>
-            <div id="ahReponer" class="hidden"><div class="pill">Por reponer: <b></b></div></div>
         </div>
+        <div id="ahBarra" class="barra-datos"></div>
         <button id="ahMigrar" class="btn-save hidden" style="margin-bottom:14px;" onclick="ahMigrarAnteriores()"></button>
         <div class="form-card">
             <div class="form-group"><label class="form-label">Movimiento</label><div class="ah-mov"><div class="ah-mov-lista"><select id="ah_tipo" data-titulo="Movimiento" class="input-ctrl" onchange="ahElegirTipo(this.value)">
@@ -891,18 +888,9 @@
         if (!isPersonal) curSub = key;
 
         document.getElementById('mainCard').classList.toggle('corriente-mode', !isPersonal);
-        document.getElementById('panelC').classList.toggle('hidden', isPersonal);
-        document.getElementById('boxDaily').classList.toggle('hidden', !isPersonal);
 
         document.querySelectorAll('#accStrip .acc-btn').forEach(b => b.classList.toggle('active', b.id === 'btnAcc_' + key));
         mostrarEnTira(document.getElementById('btnAcc_' + key));
-
-        if (!isPersonal) {
-            document.getElementById('valLimit').innerText = `$${getAccLimit(curSub).toFixed(2)}`;
-            const cfg = accountSettings[curSub] || TARJETA_BASE;
-            document.getElementById('valCutDay').innerText = cfg.cutDay;
-            document.getElementById('valPayDay').innerText = cfg.payDay;
-        }
 
         updateUIColors();
         updateCats();
@@ -1304,6 +1292,12 @@
         clearConciliacion();
     }
 
+    const dinero = (n) => `${c2(n) < 0 ? '-' : ''}$${Math.abs(c2(n)).toFixed(2)}`;
+    // Barra bajo el saldo: cada dato es [nombre, valor, color opcional]
+    function pintarBarra(id, datos) {
+        document.getElementById(id).innerHTML = datos.map(([t, v, clase = '']) => `<div><span>${t}</span><b class="${clase}">${v}</b></div>`).join('');
+    }
+
     function refresh() {
         db.transaction("trans","readonly").objectStore("trans").getAll().onsuccess = (e) => {
             let sP = 0, sC = 0;
@@ -1323,21 +1317,14 @@
             const saldo = c2(curAcc === 'personal' ? sP : sC);
             document.getElementById('balDisplay').innerText = `${saldo < 0 ? '-' : ''}$${Math.abs(saldo).toFixed(2)}`;
             
-            const valProj = document.getElementById('valProj');
-            const labelProj = valProj.parentElement;
-
             if(curAcc==='personal') {
                 const diaActual = hoy.getDate(), dMax = new Date(hoy.getFullYear(), hoy.getMonth()+1, 0).getDate();
                 const diasRestantes = diaActual < 14 ? (14 - diaActual + 1) : (dMax - diaActual);
                 const disponibleDiario = sP > 0 ? sP / diasRestantes : 0;
-                document.getElementById('valDaily').innerText = `$${disponibleDiario.toFixed(2)}`;
-                labelProj.firstChild.textContent = "Promedio (7Day): "; 
-                valProj.innerText = `$${promedioGasto.toFixed(2)}`;
-                valProj.style.color = (promedioGasto > disponibleDiario) ? "#fecaca" : "#bbf7d0";
+                pintarBarra('panelC', [['Disponible/día', dinero(disponibleDiario)], ['Promedio (7Day)', dinero(promedioGasto), promedioGasto > disponibleDiario ? 'mal' : 'bien']]);
             } else {
-                labelProj.firstChild.textContent = "Disponible: ";
-                valProj.innerText = `$${(getAccLimit(curSub) + sC).toFixed(2)}`;
-                valProj.style.color = "inherit";
+                const cfg = accountSettings[curSub] || TARJETA_BASE, libre = c2(getAccLimit(curSub) + sC);
+                pintarBarra('panelC', [['Disponible', dinero(libre), libre < 0 ? 'mal' : ''], ['Corte', `Día ${cfg.cutDay}`], ['Pago', `Día ${cfg.payDay}`], ['Límite', dinero(getAccLimit(curSub))]]);
             }
         };
     }
@@ -3545,16 +3532,13 @@
             const mes = todayLocalISO().slice(0, 7);
             const delMes = movs.filter(r => r.date.startsWith(mes));
             document.getElementById('ahSaldo').textContent = `$${saldo.toFixed(2)}`;
-            document.getElementById('ahMesIn').textContent = `$${delMes.filter(r => r.amt > 0).reduce((s, r) => s + r.amt, 0).toFixed(2)}`;
-            document.getElementById('ahMesOut').textContent = `$${delMes.filter(r => r.amt < 0).reduce((s, r) => s - r.amt, 0).toFixed(2)}`;
 
             const anteriores = all.filter(r => r.acc === 'personal' && r.cat === CAT_A_AHORRO && !r.transferId && r.amt > 0);
             document.getElementById('ahMigrar').classList.toggle('hidden', !anteriores.length);
             document.getElementById('ahMigrar').textContent = `📦 Mover ${anteriores.length} ahorros anteriores a esta cuenta`;
 
-            const reponer = c2(repSuma(all.filter(r => r.autopagoId && r.cat === '🫴_debo' && r.status === 'pending'), saldoDe)), caja = document.getElementById('ahReponer');
-            caja.classList.toggle('hidden', !reponer);
-            caja.querySelector('b').textContent = `$${reponer.toFixed(2)}`;
+            const reponer = c2(repSuma(all.filter(r => r.autopagoId && r.cat === '🫴_debo' && r.status === 'pending'), saldoDe));
+            pintarBarra('ahBarra', [['Entradas mes', dinero(repSuma(delMes.filter(r => r.amt > 0), r => r.amt))], ['Salidas mes', dinero(repSuma(delMes.filter(r => r.amt < 0), r => -r.amt))], ['Por reponer', dinero(reponer)]]);
             ahTipoChange();
 
             document.getElementById('ahList').innerHTML = movs.length ? movs.map(r => `
@@ -3844,14 +3828,17 @@
     function abrirLista(id) {
         const sel = document.getElementById(id), btn = document.getElementById(`${id}_btn`), capa = document.getElementById('listaFlotante');
         const n = id === 'f_cat' ? Object.keys(conSel.inicio.borrador).length : id === 'ah_tipo' ? Object.keys(conSel.ahorro.borrador).length : 0;
-        capa.innerHTML = `<div class="lista-panel" role="listbox" aria-label="${ahEsc(sel.dataset.titulo || '')}">${[...sel.options].map((o, i) => `<button type="button" role="option" aria-selected="${o.selected}" onclick="elegirLista('${id}', ${i})"><span>${ahEsc(o.textContent)}${o.selected && n ? `<small>${n} seleccionado${n > 1 ? 's' : ''} · toca para ver</small>` : ''}</span><b aria-hidden="true">${o.selected ? '✓' : ''}</b></button>`).join('')}</div>`;
+        capa.innerHTML = `<div class="lista-panel" role="listbox" aria-label="${ahEsc(sel.dataset.titulo || '')}"><div role="presentation">${[...sel.options].map((o, i) => `<button type="button" role="option" aria-selected="${o.selected}" onclick="elegirLista('${id}', ${i})"><span>${ahEsc(o.textContent)}${o.selected && n ? `<small>${n} seleccionado${n > 1 ? 's' : ''} · toca para ver</small>` : ''}</span><b aria-hidden="true">${o.selected ? '✓' : ''}</b></button>`).join('')}</div></div>`;
         capa.classList.add('show');
-        // Se abre hacia abajo si cabe; si no, hacia arriba
-        const p = capa.firstElementChild, r = btn.getBoundingClientRect(), alto = window.visualViewport?.height || innerHeight;
-        const abajo = alto - r.bottom - 14, arriba = r.top - 14, haciaAbajo = abajo >= Math.min(p.scrollHeight, 260) || abajo >= arriba;
+        // Debajo del campo si cabe entera; si no, encima; si tampoco, sobre el campo para que se vea completa
+        const p = capa.firstElementChild, dentro = p.firstElementChild, r = btn.getBoundingClientRect(), borde = getComputedStyle(capa);
+        const min = parseFloat(borde.paddingTop) + 10, max = (window.visualViewport?.height || innerHeight) - Math.max(10, parseFloat(borde.paddingBottom));
         p.style.left = `${r.left}px`; p.style.width = `${r.width}px`;
-        p.style.maxHeight = `${Math.max(120, haciaAbajo ? abajo : arriba)}px`;
-        if (haciaAbajo) p.style.top = `${r.bottom + 6}px`; else p.style.top = `${r.top - 6 - Math.min(p.scrollHeight, arriba)}px`;
+        const h = Math.min(dentro.scrollHeight, max - min);
+        p.style.height = `${h}px`;
+        p.style.top = `${r.bottom + 6 + h <= max ? r.bottom + 6 : r.top - 6 - h >= min ? r.top - 6 - h : max - h}px`;
+        const elegida = p.querySelector('[aria-selected=true]');
+        if (elegida) dentro.scrollTop = elegida.offsetTop - (h - elegida.offsetHeight) / 2;
         p.querySelector('[aria-selected=true]')?.focus({ preventScroll: true });
     }
     function cerrarLista() { document.getElementById('listaFlotante').classList.remove('show'); }
