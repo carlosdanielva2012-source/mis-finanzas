@@ -294,6 +294,11 @@
         [data-so="android"] .wa-acciones button { border-radius: 0; } [data-so="android"] .cj-botones button { border-radius: 100px; }
         @media (max-width: 340px) { .nest-filter-btn { font-size: 0.68rem; padding: 9px 2px; } }
 
+        .prorrateo { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-size: 0.82rem; line-height: 1.4; }
+        .prorrateo summary { cursor: pointer; }
+        .pr-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #dbeafe; color: var(--text-dark); } .pr-fila:first-of-type { margin-top: 8px; }
+        .pr-fila span { min-width: 0; overflow-wrap: anywhere; } .pr-fila small { display: block; color: #64748b; font-size: 0.74rem; }
+
         /* ================= CUALQUIER TAMAÑO DE PANTALLA ================= */
         button, input, select { font-family: inherit; }
         * { -webkit-tap-highlight-color: transparent; }
@@ -393,7 +398,7 @@
             <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="f_desc" class="input-ctrl" placeholder="Descripción"></div>
             <div class="form-group"><label class="form-label">Categoría</label><select id="f_cat" class="input-ctrl" onchange="handleCat(this.value)"></select></div>
             <div id="grpCuotas" class="form-group hidden"><label class="form-label">Total de cuotas</label><input type="number" id="f_cuotas" class="input-ctrl" inputmode="numeric" pattern="[0-9]*" placeholder="Ej: 3"></div>
-            <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amt" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this)"></div>
+            <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amt" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this); verProrrateo()"><div id="prorrateo" class="prorrateo hidden" aria-live="polite"></div></div>
             <button class="btn-save" id="saveBtn" onclick="doSave()">Guardar Registro</button>
         </div>
     </div>
@@ -417,7 +422,7 @@
             </select></div>
             <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="ah_date" class="input-ctrl"></div>
             <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="ah_desc" class="input-ctrl" placeholder="Descripción"></div>
-            <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amtAh" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this)"></div>
+            <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amtAh" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this); ahVerProrrateo()"><div id="ahProrrateo" class="prorrateo hidden" aria-live="polite"></div></div>
             <button class="btn-save" onclick="ahSave()">Guardar movimiento</button>
         </div>
         <h2>Movimientos</h2>
@@ -649,6 +654,7 @@
     function clearConciliacion() {
         selIds = []; selAmounts = {};
         tSum = 0; conNetSigned = null; conciliationActive = false;
+        verProrrateo();
     }
 
     const incomeRules = ['quincena', 'ahorro', '💳_pago', '🤑_pago_prestamo'];
@@ -1047,7 +1053,35 @@
         return g;
     }
     // Lo seleccionado, agrupado por tarjeta: [{ sub, ids, montos, conj, monto }]
-    const seleccionPorTarjeta = () => { const ls = lineasSel(); return [...new Set(ls.map(l => l.sub))].map(sub => ({ sub, ...agruparLineas(ls.filter(l => l.sub === sub)) })); };
+    const seleccionPorTarjeta = (ls = lineasSel()) => {
+        return [...new Set(ls.map(l => l.sub))].map(sub => ({ sub, ...agruparLineas(ls.filter(l => l.sub === sub)) }));
+    };
+
+    // Reparte un pago entre los cobros según el peso de cada uno. Trabaja en centavos enteros: los que sobran
+    // al redondear van a los de mayor fracción, así la suma es exacta y nadie recibe más de lo que debe.
+    function prorratear(ls, monto) {
+        const cent = (n) => Math.round(n * 100), T = cent(monto), W = repSuma(ls, l => cent(l.monto));
+        if (T === W) return ls;
+        const partes = ls.map((l, i) => { const x = T * cent(l.monto); return { i, c: Math.floor(x / W), resto: x % W }; });
+        const sobran = T - repSuma(partes, p => p.c);
+        [...partes].sort((a, b) => b.resto - a.resto || a.i - b.i).slice(0, sobran).forEach(p => { p.c++; });
+        return ls.map((l, i) => ({ ...l, monto: partes[i].c / 100 })).filter(l => l.monto > 0);
+    }
+
+    // Muestra debajo del monto cuánto recibirá cada cobro
+    function pintarProrrateo(idCaja, ls, monto) {
+        const caja = document.getElementById(idCaja), total = c2(repSuma(ls, l => l.monto));
+        caja.classList.toggle('hidden', !ls.length);
+        if (!ls.length) return;
+        if (!(monto > 0)) { caja.innerHTML = `Escribe cuánto recibiste. Lo seleccionado suma <b>$${total.toFixed(2)}</b>.`; return; }
+        if (monto > total) { caja.innerHTML = `<b style="color:#b91c1c;">Supera lo seleccionado ($${total.toFixed(2)}).</b>`; return; }
+        const partes = new Map(prorratear(ls, monto).map(l => [l.clave, l.monto])), abierto = caja.querySelector('details')?.open;
+        caja.innerHTML = monto === total ? `Cubre completo${ls.length > 1 ? `s los ${ls.length} cobros seleccionados` : ' el cobro seleccionado'}.`
+            : `<details ${abierto ? 'open' : ''}><summary>Abono de <b>$${monto.toFixed(2)}</b> de $${total.toFixed(2)}${ls.length > 1 ? `, repartido entre ${ls.length} cobros` : ''}. Quedarán <b>$${c2(total - monto).toFixed(2)}</b>.</summary>
+                ${ls.map(l => { const p = partes.get(l.clave) || 0; return `<div class="pr-fila"><span>${ahEsc(l.nombre)}<small>de $${l.monto.toFixed(2)}, quedan $${c2(l.monto - p).toFixed(2)}</small></span><b>$${p.toFixed(2)}</b></div>`; }).join('')}</details>`;
+    }
+    const verProrrateo = () => pintarProrrateo('prorrateo', conciliationActive ? lineasSel() : [], c2(parseFloat(document.getElementById('f_amt').value)));
+
 
     function tick(clave) {
         const chk = document.getElementById(`chk_${clave}`);
@@ -1088,6 +1122,7 @@
         document.getElementById('f_desc').value = cjs.length === 1 && cjs[0] ? `Pago: ${conjuntos.find(c => c.id === cjs[0]).nombre}` : n === 1 ? `Abono: ${ls[0].nombre}` : `Abono: ${n} items`;
         if (curAcc === 'personal') curSub = ls[0].sub || curSub;
         conciliationActive = true;
+        verProrrateo();
         closeModal();
     }
 
@@ -1105,6 +1140,16 @@
         const d = document.getElementById('f_date').value, de = document.getElementById('f_desc').value,
               ca = document.getElementById('f_cat').value, am = parseFloat(document.getElementById('f_amt').value);
         if(!d || !de || isNaN(am)) return alert("Datos incompletos");
+
+        // Si el monto final es menor que lo seleccionado, se reparte en proporción a cada cobro
+        let lineas = conciliationActive ? lineasSel() : [];
+        if (lineas.length) {
+            const total = c2(repSuma(lineas, l => l.monto));
+            if (!(am > 0)) return alert('Escribe el monto que recibiste o pagaste.');
+            if (c2(am) > total) return alert(`El monto supera lo seleccionado ($${total.toFixed(2)}). Selecciona más cobros o registra el excedente aparte.`);
+            lineas = prorratear(lineas, am);
+            conNetSigned = c2(repSuma(lineas, l => l.cat === '🫴_debo' ? -l.monto : l.monto));
+        }
 
         const tx = db.transaction("trans", "readwrite"), st = tx.objectStore("trans");
 
@@ -1138,10 +1183,9 @@
         }
         // Pago desde Personal a varias tarjetas: se guarda un pago por cada una, para que cada saldo baje lo que le toca
         const pagaTarjeta = curAcc === 'personal' && ca === '💳_pago_tarjeta';
-        const grupos = pagaTarjeta && conciliationActive ? seleccionPorTarjeta() : [];
-        if (grupos.length > 1 && Math.abs(am - tSum) > 0.005) return alert(`Pagas varias tarjetas: el monto debe ser $${tSum.toFixed(2)}, la suma de lo seleccionado. Para cambiarlo, ajusta cada ítem.`);
+        const grupos = pagaTarjeta && conciliationActive ? seleccionPorTarjeta(lineas) : [];
         if (dobleToque()) return;
-        const sel = agruparLineas(conciliationActive ? lineasSel() : []);
+        const sel = agruparLineas(lineas);
         const partes = grupos.length > 1 ? grupos : [{ ...sel, sub: curSub, monto: am }];
         const conjDe = (p) => Object.keys(p.conj).length ? { conj: p.conj } : {}; // qué parte del pago es de cada conjunto
 
@@ -2680,6 +2724,7 @@
 
     /* --- Lista de conjuntos --- */
     function renderConjuntos(sets) {
+        cjEstado = sets;
         const orden = [...sets.filter(s => s.falta > 0), ...sets.filter(s => !s.falta)];
         document.getElementById('waTab_conjuntos').textContent = `Conjuntos guardados${sets.some(s => s.falta > 0) ? ` (${sets.filter(s => s.falta > 0).length})` : ''}`;
         document.getElementById('cjLista').innerHTML = orden.length ? orden.map(s => {
@@ -2749,8 +2794,10 @@
         waRender();
     }
 
-    async function enviarConjunto(id) {
-        const s = estadoConjuntos(await gsGetLocal()).sets.find(x => x.id === id), vivos = s.items.filter(i => i.r);
+    // Sin esperas: el iPhone bloquea las ventanas que no se abren en el mismo instante del toque
+    let cjEstado = [];
+    function enviarConjunto(id) {
+        const s = cjEstado.find(x => x.id === id), vivos = s.items.filter(i => i.r);
         const lista = s.falta ? vivos.filter(i => i.falta) : vivos;
         waEnviar(lista.map(i => ({ ...i.r, cuenta: i.cuenta, monto: s.falta ? i.falta : i.monto })), s.nombre, !s.falta);
     }
@@ -3408,8 +3455,8 @@
                 r.cat === '🫴_debo' || (r.acc === 'corriente' && r.amt < 0 && ['🛒_dia_a_dia','📉_pasivo','🍕_recreacion','📅_cuotas'].includes(r.cat))));
             const { sets, libre } = estadoConjuntos(all), porPagar = new Set(pend.map(r => r.id));
             // Se puede pagar un conjunto (por destino) o un cobro suelto
-            const opCj = sets.flatMap(s => porDestino({ ...s, items: s.items.filter(i => i.falta && porPagar.has(i.id)) }).map(g => ({ valor: `${s.id}|${g.cuenta}`, desc: s.nombre, cuenta: g.cuenta, max: g.falta, lineas: g.items.map(i => ({ id: i.id, monto: i.falta, conj: s.id })) })));
-            const opSueltos = pend.filter(r => libre.get(r.id) > 0).map(r => ({ valor: String(r.id), desc: r.desc, cuenta: getAccountKey(r), max: libre.get(r.id), lineas: [{ id: r.id, monto: libre.get(r.id), conj: '' }] }));
+            const opCj = sets.flatMap(s => porDestino({ ...s, items: s.items.filter(i => i.falta && porPagar.has(i.id)) }).map(g => ({ valor: `${s.id}|${g.cuenta}`, desc: s.nombre, cuenta: g.cuenta, max: g.falta, lineas: g.items.map(i => ({ clave: i.id, nombre: i.r.desc.trim(), id: i.id, monto: i.falta, conj: s.id })) })));
+            const opSueltos = pend.filter(r => libre.get(r.id) > 0).map(r => ({ valor: String(r.id), desc: r.desc, cuenta: getAccountKey(r), max: libre.get(r.id), lineas: [{ clave: r.id, nombre: r.desc.trim(), id: r.id, monto: libre.get(r.id), conj: '' }] }));
             ahPendientes = new Map([...opCj, ...opSueltos].map(o => [o.valor, o]));
             const sel = document.getElementById('ah_pend'), antes = sel.value;
             const opciones = (l) => l.map(o => `<option value="${o.valor}">${ahEsc(o.desc)} (${ahEsc(getAccName(o.cuenta))}) — $${o.max.toFixed(2)}</option>`).join('');
@@ -3430,12 +3477,19 @@
         const t = document.getElementById('ah_tipo').value;
         document.getElementById('ahGrpCat').classList.toggle('hidden', t !== 'gasto');
         document.getElementById('ahGrpPend').classList.toggle('hidden', t !== 'pago');
+        ahVerProrrateo();
     }
 
     // Al elegir un pendiente, propone su saldo completo (se puede abonar menos).
+    function ahVerProrrateo() {
+        const o = document.getElementById('ah_tipo').value === 'pago' ? ahPendientes.get(document.getElementById('ah_pend').value) : null;
+        pintarProrrateo('ahProrrateo', o ? o.lineas : [], c2(parseFloat(document.getElementById('f_amtAh').value)));
+    }
+
     function ahPendChange() {
         const o = ahPendientes.get(document.getElementById('ah_pend').value);
         if (o) document.getElementById('f_amtAh').value = o.max.toFixed(2);
+        ahVerProrrateo();
     }
 
     function ahSave() {
@@ -3447,7 +3501,6 @@
         if (tipo === 'pago') {
             if (!pend) return alert('Selecciona un pendiente.');
             if (am > pend.max) return alert(`El monto supera lo pendiente ($${pend.max.toFixed(2)}).`);
-            if (pend.lineas.length > 1 && am !== pend.max) return alert(`Un conjunto se paga completo desde Ahorro: $${pend.max.toFixed(2)}. Para pagar menos, modifica el conjunto.`);
             if (!desc) desc = `Pago: ${pend.desc}`;
         }
         if (!date || !desc || !(am > 0)) return alert('Datos incompletos');
@@ -3469,7 +3522,7 @@
                 st.add({ ...base, cat: CAT_RETIRO, amt: am, acc: 'personal', transferId, ts: ts + 1 });
             } else {
                 const transferId = nuevoTransferId();
-                const g = agruparLineas(pend.lineas.length > 1 ? pend.lineas : [{ ...pend.lineas[0], monto: am }]);
+                const g = agruparLineas(prorratear(pend.lineas, am));
                 const comun = { kids: g.ids, kidAmounts: g.montos, transferId };
                 st.add({ ...base, ...comun, ...(Object.keys(g.conj).length ? { conj: g.conj } : {}), cat: '💳_pago_desde_ahorro', amt: -am });
                 // Pago de tarjeta: también se abona en la cuenta corriente para que baje su saldo.
