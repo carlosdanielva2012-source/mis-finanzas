@@ -324,6 +324,20 @@
         .con-eliminar { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 0.85rem; }
         [data-so="ios"] .btn-cancelar { border-radius: 16px; font-weight: 600; } [data-so="android"] .btn-cancelar { border-radius: 100px; font-weight: 600; }
         #cajaIngreso:empty { display: none; }
+        /* Presupuesto */
+        .pr-nav { position: relative; padding-left: 56px; padding-right: 56px; } .pr-nav > button { position: absolute !important; top: 50%; width: 44px; height: 44px; margin-top: -22px; border: none; border-radius: 50%; background: rgba(255,255,255,0.18); color: white; font-size: 1.5rem; line-height: 1; cursor: pointer; } .pr-nav > button:disabled { opacity: 0.3; } #presAnt { left: 10px; } #presSig { right: 10px; } .pr-nav h1 { font-size: clamp(1.8rem, 10vw, 2.8rem); } .pr-nav span { display: block; font-size: clamp(0.78rem, 3.9vw, 1rem); white-space: nowrap; }
+        .nest-head-tools { flex-shrink: 0; } .reg-header-row h2 { min-width: 0; }
+        .tab-bar .tab-item { flex: 1 1 auto; } .tab-bar .tab-item span { overflow: visible; white-space: nowrap; }
+        .pr-card { margin-bottom: 14px; } .pr-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; } .pr-cab h3 { margin: 0; font-size: 1.02rem; } .pr-cab button { min-height: 40px; padding: 0 12px; border: none; border-radius: 10px; background: #eff6ff; color: #1d4ed8; font-size: 0.82rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+        .pr-fila { display: block; width: 100%; min-height: 46px; padding: 11px 0; border: none; border-top: 1px solid #f1f5f9; background: none; color: var(--text-dark); font-size: 0.92rem; text-align: left; cursor: pointer; } .pr-linea { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .pr-linea > :first-child { min-width: 0; overflow-wrap: anywhere; } .pr-linea > :last-child { flex-shrink: 0; font-variant-numeric: tabular-nums; } .pr-linea span { color: #64748b; font-size: 0.85rem; } .pr-linea span b { color: var(--text-dark); font-size: 0.92rem; }
+        .pr-fila small { display: block; margin-top: 4px; font-size: 0.77rem; color: #64748b; } .pr-fila small.casi, b.casi { color: #9a3412; } .pr-fila small.mal, b.mal { color: #b91c1c; font-weight: 700; }
+        .pr-barra { display: block; height: 8px; margin-top: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden; } .pr-barra i { display: block; height: 100%; border-radius: 4px; background: #16a34a; } .pr-barra.casi i { background: #ea8a0c; } .pr-barra.mal i { background: #dc2626; }
+        .pr-punto { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; }
+        .pr-cj { padding: 10px 0; border-top: 1px solid #f1f5f9; } .pr-cj > span { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 0.92rem; } .pr-cj small { color: #64748b; }
+        .pr-lim { display: grid; grid-template-columns: 1fr minmax(110px, 40%); align-items: center; gap: 10px; margin-bottom: 8px; } .pr-lim b { display: block; font-size: 0.92rem; } .pr-lim small { color: #64748b; font-size: 0.75rem; } .pr-lim .input-ctrl { padding: 11px 12px; text-align: right; }
+        .prorrateo.mal { background: #fef2f2; color: #991b1b; }
+        #aviso { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); z-index: 2500; width: max-content; max-width: min(420px, calc(100% - 32px)); box-sizing: border-box; padding: 13px 16px; border-radius: 14px; background: #1e293b; color: white; font-size: 0.88rem; line-height: 1.4; box-shadow: 0 8px 24px rgba(15,23,42,0.3); transform: translate(-50%, 20px); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s, transform 0.2s, visibility 0.2s; } #aviso.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+        .btn-volver { min-height: 44px; padding: 0 14px 0 10px; border: none; border-radius: 12px; background: #e2e8f0; color: #334155; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
         /* Pasivos */
         .pas-nota { width: 100%; margin-top: 8px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: none; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-size: 0.82rem; line-height: 1.4; text-align: left; cursor: pointer; } .pas-nota span { min-width: 0; overflow-wrap: anywhere; } .pas-nota u { flex-shrink: 0; font-weight: 700; text-decoration: none; color: #1d4ed8; }
         .pas-fila.on, .pas-unico.on { border-color: #60a5fa; background: #eff6ff; }
@@ -361,6 +375,7 @@
             .app-container { padding-left: 11px; padding-right: 11px; }
             .form-card { padding: 16px; }
             .reg-header-row h2 { font-size: 1.2rem; }
+            .nest-head-tools { gap: 5px; } .nest-head-tools .btn-pdf-top { padding: 9px 10px; } .nest-head-tools .con-filter { max-width: 92px; padding: 9px 8px; }
             .reg-actions { gap: 4px; }
             .reg-actions .btn-pdf-top { padding: 9px 8px; font-size: 0.75rem; gap: 3px; }
             .gs-btn { padding: 12px 6px; font-size: 0.82rem; gap: 5px; }
@@ -431,11 +446,11 @@
         </div>
 
         <div class="form-card">
-            <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="f_date" class="input-ctrl"></div>
+            <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="f_date" class="input-ctrl" onchange="verPresNota('inicio')"></div>
             <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="f_desc" class="input-ctrl" placeholder="Descripción"></div>
             <div class="form-group"><label class="form-label">Categoría</label><div class="ah-mov"><div class="ah-mov-lista"><select id="f_cat" data-titulo="Categoría" class="input-ctrl" onchange="handleCat(this.value)"></select></div><div id="cajaIngreso" class="ah-mov"></div></div><button type="button" id="pasNota" class="pas-nota hidden" onclick="openPasivos('inicio')"></button></div>
             <div id="grpCuotas" class="form-group hidden"><label class="form-label">Total de cuotas</label><input type="number" id="f_cuotas" class="input-ctrl" inputmode="numeric" pattern="[0-9]*" placeholder="Ej: 3"></div>
-            <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amt" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this); verProrrateo()"><div id="prorrateo" class="prorrateo hidden" aria-live="polite"></div></div>
+            <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amt" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this); verProrrateo(); verPresNota('inicio')"><div id="prorrateo" class="prorrateo hidden" aria-live="polite"></div><div id="presNota" class="prorrateo hidden" aria-live="polite"></div></div>
             <button class="btn-save" id="saveBtn" onclick="doSave()">Guardar Registro</button>
         </div>
     </div>
@@ -458,9 +473,9 @@
             <div id="ahGrpCat" class="form-group hidden"><label class="form-label">Categoría</label><select id="ah_cat" data-titulo="Categoría" class="input-ctrl" onchange="ahElegirCat(this.value)">
                 <option value="🛒_dia_a_dia">🛒 Día a Día</option><option value="📉_pasivo">📉 Pasivo</option><option value="🍕_recreacion">🍕 Recreación</option><option value="📦_otros">📦 Otros</option>
             </select><button type="button" id="ahPasNota" class="pas-nota hidden" onclick="openPasivos('ahorro')"></button></div>
-            <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="ah_date" class="input-ctrl"></div>
+            <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="ah_date" class="input-ctrl" onchange="verPresNota('ahorro')"></div>
             <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="ah_desc" class="input-ctrl" placeholder="Descripción"></div>
-            <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amtAh" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this); ahVerProrrateo()"><div id="ahProrrateo" class="prorrateo hidden" aria-live="polite"></div></div>
+            <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amtAh" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this); ahVerProrrateo(); verPresNota('ahorro')"><div id="ahProrrateo" class="prorrateo hidden" aria-live="polite"></div><div id="ahPresNota" class="prorrateo hidden" aria-live="polite"></div></div>
             <button class="btn-save" onclick="ahSave()">Guardar movimiento</button>
         </div>
         <h2>Movimientos</h2>
@@ -521,6 +536,7 @@
         <div class="reg-header-row">
             <h2>Cruce y Anidado</h2>
             <div class="nest-head-tools">
+                <button onclick="nav('whatsapp', tabDe('anidado'))" class="btn-pdf-top" style="background:#15803d;" aria-label="Cobros y WhatsApp">📲 <span class="solo-ancho">WhatsApp</span></button>
                 <label class="con-filter hidden">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V20l-4-2v-4.5z"/></svg>
                     <span>Todas</span><select id="nestTarjeta" aria-label="Filtrar por tarjeta" onchange="setNestTarjeta(this.value)"></select>
@@ -591,8 +607,19 @@
     </div>
 
     <!-- ==================== WHATSAPP ==================== -->
+    <div id="tab-presupuesto" class="tab-content">
+        <div class="main-card pr-nav">
+            <button id="presAnt" onclick="moverPres(-1)" aria-label="Periodo anterior">‹</button>
+            <span id="presTitulo">Presupuesto</span>
+            <h1 id="presMonto">$0.00</h1>
+            <button id="presSig" onclick="moverPres(1)" aria-label="Periodo siguiente">›</button>
+        </div>
+        <div id="presBarra" class="barra-datos"></div>
+        <div id="presCuerpo"></div>
+    </div>
+
     <div id="tab-whatsapp" class="tab-content">
-        <h2 style="color:var(--primary-p); margin-bottom:15px;">Cobros y WhatsApp</h2>
+        <div class="reg-header-row"><h2>Cobros y WhatsApp</h2><button class="btn-volver" onclick="nav('anidado', tabDe('anidado'))">‹ Anidado</button></div>
 
         <div class="wa-acc-selector">
             <button id="waTab_pendientes" class="wa-acc-btn active" onclick="setWaTab('pendientes')">Pendientes</button>
@@ -655,9 +682,10 @@
     <button class="tab-item" onclick="nav('ahorro', this)"><span class="tab-ico">🐷</span><span>Ahorro</span></button>
     <button class="tab-item" onclick="nav('registros', this)"><span class="tab-ico">📋</span><span>Registros</span></button>
     <button class="tab-item" onclick="nav('anidado', this)"><span class="tab-ico">🔗</span><span>Anidado</span></button>
-    <button class="tab-item" onclick="nav('whatsapp', this)"><span class="tab-ico">📲</span><span>WhatsApp</span></button>
+    <button class="tab-item" onclick="presFecha = null; nav('presupuesto', this)"><span class="tab-ico">📊</span><span>Presupuesto</span></button>
 </nav>
 
+<div id="aviso" role="status" aria-live="polite"></div>
 <div id="listaFlotante" onclick="if (event.target === this) cerrarLista()"></div>
     <div id="modalGeneric" class="modal-overlay" onclick="if(event.target===this) closeModal();">
     <div class="modal-body" id="modalContent"></div>
@@ -890,6 +918,7 @@
         return { days: diffDays, label: payDate.toLocaleDateString('es-SV', {day:'numeric', month:'short'}) };
     }
 
+    const tabDe = (id) => [...document.querySelectorAll('.tab-item')].find(t => t.getAttribute('onclick').includes(`'${id}'`));
     function nav(id, b) {
         document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
         document.querySelectorAll('.tab-item').forEach(i => i.classList.remove('active'));
@@ -900,6 +929,8 @@
         if (id === 'registros') { render(); mostrarEnTira(document.getElementById('regAcc_' + regAccFilter)); }
         if (id === 'anidado') renderAnidado();
         if (id === 'whatsapp') waRender();
+        if (id === 'presupuesto') renderPres();
+        scrollTo(0, 0);
     }
 
     // Selección de cuenta en Inicio (Personal o cualquier tarjeta)
@@ -917,6 +948,7 @@
         updateUIColors();
         updateCats();
         refresh();
+        verPresNota('inicio');
     }
 
     function openSettings() {
@@ -1014,6 +1046,7 @@
         catPrevia = v;
         document.getElementById('grpCuotas').classList.toggle('hidden', v !== '📅_cuotas');
         if (v === CAT_PASIVO) openPasivos('inicio');
+        verPresNota('inicio');
         if (v.includes('pago') || v.includes('tarjeta')) openConciliacion(v);
     }
 
@@ -1251,7 +1284,10 @@
         closeModal();
     }
 
-    function closeModal() { document.getElementById('modalGeneric').classList.remove('show'); }
+    function closeModal() {
+        document.getElementById('modalGeneric').classList.remove('show');
+        if (document.getElementById('tab-presupuesto').classList.contains('active')) renderPres();
+    }
 
     // Evita guardar dos veces el mismo pago si se toca el botón dos veces seguidas
     let ultimoGuardado = 0;
@@ -1290,6 +1326,7 @@
 
         const tx = db.transaction("trans", "readwrite"), st = tx.objectStore("trans"), nowTs = Date.now();
         tx.oncomplete = () => {
+            if (curAcc === 'personal' || pasivoDe(pasSel.inicio)?.quien !== 'otro') avisarPres(ca, curAcc === 'personal' ? 'personal' : curSub, d);
             resetUI();
             refresh();
             if (curAcc === 'corriente') render();
@@ -1362,6 +1399,7 @@
         document.getElementById('f_amt').value='';
         document.getElementById('f_cuotas').value='';
         clearConciliacion();
+        verPresNota('inicio');
     }
 
     const dinero = (n) => `${c2(n) < 0 ? '-' : ''}$${Math.abs(c2(n)).toFixed(2)}`;
@@ -2838,7 +2876,7 @@
     // (campo "conj"), así que al borrar un pago el conjunto vuelve solo a su estado anterior.
     // { id, nombre, creado, items: [{ id, monto, cuota? }] }
     const normalizarConjuntos = (x) => (Array.isArray(x) ? x : []).filter(c => c && /^\w+$/.test(c.id) && Array.isArray(c.items)).map(c => ({
-        id: c.id, nombre: String(c.nombre || 'Conjunto').slice(0, 40), creado: String(c.creado || ''),
+        id: c.id, nombre: String(c.nombre || 'Conjunto').slice(0, 40), creado: String(c.creado || ''), ...(['yo', 'otro'].includes(c.quien) ? { quien: c.quien } : {}),
         items: c.items.filter(i => Number.isFinite(i?.id) && i.monto > 0).map(i => ({ id: i.id, monto: c2(i.monto), ...(Number.isFinite(i.cuota) ? { cuota: i.cuota } : {}) }))
     }));
     let conjuntos = [];
@@ -3647,6 +3685,7 @@
     function estadoPasivo(p, regs = []) {
         const hoy = todayLocalISO(), mesN = (iso) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1, este = mesN(hoy), u = regs[0], cada = Number(p.cada) || 1;
         if (u && mesN(u.date) >= este) return { clase: 'ok', texto: `Registrado ${fechaCorta(u.date)}`, orden: 500, ya: u };
+        if (u && este - mesN(u.date) >= cada * 3) return { clase: '', dormido: true, texto: `Sin registros desde ${aFecha(u.date).toLocaleDateString('es-SV', { month: 'short', year: 'numeric' }).replace('.', '')}`, orden: 400 };
         const toca = u ? mesN(u.date) + cada : mesN(p.creado || hoy);
         if (toca > este) return { clase: 'ok', texto: `Próximo: ${new Date(Math.floor(toca / 12), toca % 12, 1).toLocaleDateString('es-SV', { month: 'short', year: 'numeric' }).replace('.', '')}`, orden: 600 };
         if (!p.dia) return { clase: '', texto: 'Pendiente este mes', orden: 100 };
@@ -3705,6 +3744,7 @@
     async function verPasivo(ctx) {
         const caja = document.getElementById(PAS_CAMPOS[ctx][2]), sel = pasSel[ctx], p = pasivoDe(sel);
         caja.classList.toggle('hidden', !sel);
+        verPresNota(ctx);
         if (!sel) return;
         let t = 'Gasto único';
         if (p) {
@@ -3804,10 +3844,14 @@
 
     // Cuánto de cada gasto pagó la persona y cuánto alguien más (un pago de tarjeta que no salió de sus cuentas)
     function pagadoPor(all) {
-        const m = new Map(), suma = (id, quien, n) => { const x = m.get(id) || { yo: 0, otro: 0 }; x[quien] += n; m.set(id, x); };
+        const porId = new Map(all.map(r => [r.id, r])), m = new Map(), suma = (id, quien, n) => { const x = m.get(id) || { yo: 0, otro: 0 }; x[quien] += n; m.set(id, x); };
         all.forEach(r => {
             if (r.amt < 0 && r.acc !== 'corriente') suma(r.id, 'yo', -r.amt);
-            if (r.acc === 'corriente' && r.amt > 0 && r.kidAmounts) Object.entries(r.kidAmounts).forEach(([k, n]) => suma(Number(k), r.originAcc ? 'yo' : 'otro', n));
+            if (r.kids?.length && !Object.keys(r.kidAmounts || {}).length && (r.cat === '💳_pago' || r.cat === '💳_pago_tarjeta')) {
+                const hijos = r.kids.map(k => porId.get(k)).filter(Boolean), todo = -repSuma(hijos), parte = Math.min(1, Math.abs(r.amt) / (todo || 1));
+                hijos.forEach(h => suma(h.id, r.cat === '💳_pago' ? 'otro' : 'yo', -h.amt * parte));
+            }
+            if (r.acc === 'corriente' && r.amt >= 0 && r.kidAmounts) Object.entries(r.kidAmounts).forEach(([k, n]) => suma(Number(k), r.originAcc ? 'yo' : 'otro', n));
         });
         return m;
     }
@@ -3874,6 +3918,229 @@
         openPasivos(ctx);
     }
 
+    /* ================= PRESUPUESTO ================= */
+    // Solo avisa, nunca impide registrar. Cuenta lo que paga la persona, el día de la compra (también con tarjeta).
+    const CATS_GASTO = [['🛒_dia_a_dia', '🛒 Día a Día'], [CAT_PASIVO, '📉 Pasivo'], ['🍕_recreacion', '🍕 Recreación'], ['📅_cuotas', '📅 Cuotas'], ['📦_otros', '📦 Otros']];
+    const esGasto = (r) => r.amt < 0 && !esTraslado(r) && CATS_GASTO.some(([c]) => c === r.cat);
+    // {periodo:'mes'|'ciclo', mes:{total, cat:{}, cta:{}}, ciclo:{...}}
+    const presCfg = () => accountSettings.personal.presupuesto || { periodo: 'mes' };
+    const presLimites = (tipo = presCfg().periodo) => { const l = presCfg()[tipo] || {}; return { total: l.total || 0, cat: l.cat || {}, cta: l.cta || {} }; };
+    const nombreCiclo = () => cicloPago().frec === 'quincenal' ? 'Quincena' : 'Entre pagos';
+    const aFecha = (iso) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d, 12); };
+    const masDias = (iso, n) => { const f = aFecha(iso); f.setDate(f.getDate() + n); return dateToISO(f); };
+
+    // Periodo que contiene una fecha: el mes, o de un pago al día antes del siguiente
+    function periodoDe(iso, tipo = presCfg().periodo) {
+        const f = aFecha(iso), a = f.getFullYear(), m = f.getMonth(), esteAnio = a === new Date().getFullYear();
+        if (tipo === 'mes') return { ini: dateToISO(new Date(a, m, 1, 12)), fin: dateToISO(new Date(a, m + 1, 0, 12)), nombre: esteAnio ? f.toLocaleDateString('es-SV', { month: 'long' }) : `${f.toLocaleDateString('es-SV', { month: 'short' }).replace('.', '')} ${a}` };
+        const pagos = [-2, -1, 0, 1, 2].flatMap(i => pagosDelMes(a, m + i, cicloPago())).map(dateToISO).sort();
+        const ini = pagos.filter(p => p <= iso).pop(), fin = masDias(pagos.find(p => p > iso), -1);
+        const corta = (x) => fechaCorta(x).replace(/ \d{4}$/, '');
+        return { ini, fin, nombre: `${corta(ini)} – ${corta(fin)}${fin.slice(0, 4) === String(new Date().getFullYear()) ? '' : ` ${fin.slice(0, 4)}`}` };
+    }
+
+    // De cada gasto, cuánto es de la persona y cuánto de alguien más
+    function partesDe(all) {
+        const pagos = pagadoPor(all), enSet = new Map(), m = new Map();
+        estadoConjuntos(all).sets.forEach(s => { if (s.quien) s.items.forEach(i => { if (i.falta) { const x = enSet.get(i.id) || { yo: 0, otro: 0 }; x[s.quien] += i.falta; enSet.set(i.id, x); } }); });
+        all.forEach(r => {
+            if (!esGasto(r)) return;
+            const total = -r.amt;
+            if (r.acc !== 'corriente') return m.set(r.id, { yo: total, otro: 0 });
+            const x = pagos.get(r.id) || { yo: 0, otro: 0 }, s = enSet.get(r.id) || { yo: 0, otro: 0 }, quien = pasivoDe(r.pasivoId)?.quien;
+            let yo = 0, otro = 0;
+            const sumar = (a, b) => { const libre = total - yo - otro, na = Math.min(a, libre); yo += na; otro += Math.min(b, libre - na); };
+            sumar(x.yo, x.otro);                          // lo ya pagado manda
+            if (r.status === 'pending') sumar(s.yo, s.otro); // después, lo que dice el conjunto
+            const resto = total - yo - otro;               // y lo demás, según el pasivo; si no se sabe, es propio
+            if (quien === 'otro') sumar(0, resto);
+            else if (quien === 'medias') { const mio = Math.min(resto, Math.max(0, total / 2 - yo)); sumar(mio, resto - mio); }
+            else sumar(resto, 0);
+            m.set(r.id, { yo: c2(yo), otro: c2(total - c2(yo)) });
+        });
+        return m;
+    }
+
+    function resumenPres(all, per, partes = partesDe(all)) {
+        const res = { yo: 0, otro: 0, cat: {}, cta: {}, items: [] };
+        all.forEach(r => {
+            const p = r.date >= per.ini && r.date <= per.fin && partes.get(r.id);
+            if (!p) return;
+            const k = getAccountKey(r);
+            [res, res.cat[r.cat] ||= { yo: 0, otro: 0 }, res.cta[k] ||= { yo: 0, otro: 0 }].forEach(x => { x.yo = c2(x.yo + p.yo); x.otro = c2(x.otro + p.otro); });
+            res.items.push({ r, ...p });
+        });
+        return res;
+    }
+    const nivelPres = (gasto, limite) => !limite ? '' : gasto > limite + 0.004 ? 'mal' : gasto >= limite * 0.8 ? 'casi' : 'ok';
+    const catNombre = (c) => (CATS_GASTO.find(x => x[0] === c)?.[1] || c).replace(/^\S+ /, '');
+
+    /* --- Pantalla --- */
+    let presFecha = null;
+    function moverPres(n) {
+        const per = periodoDe(presFecha || todayLocalISO());
+        presFecha = masDias(n < 0 ? per.ini : per.fin, n);
+        if (periodoDe(presFecha).ini === periodoDe(todayLocalISO()).ini) presFecha = null;
+        renderPres();
+    }
+    async function renderPres() {
+        const all = await gsGetLocal(), hoy = todayLocalISO(), per = periodoDe(presFecha || hoy), res = resumenPres(all, per), lim = presLimites(), actual = per.fin >= hoy && per.ini <= hoy;
+        const queda = c2(lim.total - res.yo), hayLimites = lim.total || Object.keys(lim.cta).length, el = (id) => document.getElementById(id);
+        el('presTitulo').textContent = `${!lim.total ? 'Gastaste' : queda < 0 ? 'Te pasaste' : actual ? 'Te quedan' : 'Te quedaron'} ${presCfg().periodo === 'mes' ? 'en' : '·'} ${per.nombre}`;
+        el('presMonto').textContent = `$${Math.abs(lim.total ? queda : res.yo).toFixed(2)}`;
+        el('presSig').disabled = per.fin >= hoy;
+        const nivel = nivelPres(res.yo, lim.total);
+        pintarBarra('presBarra', [['Gastado', dinero(res.yo), nivel === 'mal' ? 'mal' : ''], ['Límite', lim.total ? dinero(lim.total) : 'Sin límite'], ['De otros', dinero(res.otro)]]);
+
+        const fila = (tipo, k, nombre) => {
+            const g = (res[tipo][k] || { yo: 0, otro: 0 }), l = lim[tipo][k] || 0, n = nivelPres(g.yo, l);
+            if (!g.yo && !g.otro && !l) return '';
+            return `<button class="pr-fila" onclick="verGastosPres('${tipo}', '${k}')"><span class="pr-linea"><b>${nombre}</b><span><b>${dinero(g.yo)}</b>${l ? ` de ${dinero(l)}` : ''}</span></span>
+                ${l ? `<span class="pr-barra ${n}"><i style="width:${Math.min(100, g.yo / l * 100)}%"></i></span><small class="${n}">${n === 'mal' ? `⚠️ Te pasaste ${dinero(g.yo - l)}` : `Quedan ${dinero(l - g.yo)}`}</small>` : ''}${g.otro ? `<small>+ ${dinero(g.otro)} de otras personas</small>` : ''}</button>`;
+        };
+        const cats = CATS_GASTO.map(([k, t]) => fila('cat', k, t)).join('');
+        const ctas = repCuentas().map(k => fila('cta', k, `<i class="pr-punto" style="background:${colorDe(k)[0]}"></i>${ahEsc(getAccName(k))}`)).join('');
+        el('presCuerpo').innerHTML = `
+            ${hayLimites ? '' : `<button class="tj-agregar" style="margin-bottom:14px;" onclick="openLimites()">＋ Poner límites</button>`}
+            <div class="form-card pr-card"><div class="pr-cab"><h3>Por categoría</h3>${hayLimites ? '<button onclick="openLimites()">✏️ Límites</button>' : ''}</div>${cats || '<p class="cfg-nota">Sin gastos en este periodo.</p>'}</div>
+            ${ctas ? `<div class="form-card pr-card"><div class="pr-cab"><h3>Por cuenta</h3></div>${ctas}</div>` : ''}
+            ${actual ? presPasivos(all, res, lim) + presConjuntos(all) : ''}`;
+    }
+
+    // Pasivos que faltan este mes, y en cuánto cerraría
+    function presPasivos(all, res, lim) {
+        const regs = registrosPorPasivo(all), lista = pasivosActivos().map(p => ({ p, e: estadoPasivo(p, regs.get(p.id)), u: regs.get(p.id)?.[0] }));
+        if (!lista.length) return `<div class="form-card pr-card"><div class="pr-cab"><h3>Pasivos del mes</h3></div><p class="cfg-nota">Guarda lo que pagas cada mes y aquí verás qué te falta.</p><button class="tj-agregar" onclick="openPasivos()">🧾 Mis pasivos</button></div>`;
+        const dormidos = lista.filter(x => x.e.dormido), faltan = lista.filter(x => x.e.clase !== 'ok' && !x.e.dormido).sort((a, b) => a.e.orden - b.e.orden), hechos = lista.filter(x => x.e.ya).length;
+        const mio = (p) => p.quien === 'otro' ? 0 : p.quien === 'medias' ? p.monto / 2 : p.monto, suma = c2(repSuma(faltan, x => mio(x.p))), cierre = c2(res.yo + suma);
+        const fila = ({ p, e }) => `<button class="pr-fila pr-pas" onclick="registrarPasivo('${p.id}')"><span class="pr-linea"><b>${ahEsc(p.nombre)}</b><b>${pasMonto(p)}</b></span><small class="${e.clase}">${e.texto}${pasQuien(p) ? ` · ${ahEsc(pasQuien(p))}` : ''}</small></button>`;
+        const tuyos = faltan.filter(x => x.p.quien !== 'otro'), ajenos = faltan.filter(x => x.p.quien === 'otro');
+        return `<div class="form-card pr-card"><div class="pr-cab"><h3>Pasivos del mes</h3><button onclick="openPasivos()">Ver todos</button></div>
+            <p class="cfg-nota">${hechos} registrado${hechos === 1 ? '' : 's'}, ${faltan.length} por registrar. ${suma ? `Te faltan ≈ <b>${dinero(suma)}</b> tuyos.` : ''}${suma && presCfg().periodo === 'mes' ? ` Cerrarías el mes en ≈ <b class="${nivelPres(cierre, lim.total)}">${dinero(cierre)}</b>.` : ''}</p>
+            ${tuyos.map(fila).join('')}
+            ${ajenos.length ? `<details class="pas-bajas"><summary>De otras personas (${ajenos.length})</summary>${ajenos.map(fila).join('')}</details>` : ''}
+            ${dormidos.length ? `<button class="pas-nota" onclick="openPasivos()"><span>${dormidos.map(x => `<b>${ahEsc(x.p.nombre)}</b>`).join(', ')}: sin registros hace meses, no ${dormidos.length > 1 ? 'los' : 'lo'} cuento. ¿Ya no ${dormidos.length > 1 ? 'los' : 'lo'} pagas?</span><u>Revisar</u></button>` : ''}</div>`;
+    }
+    // Lleva a Inicio con el pasivo ya elegido, en la cuenta donde se registró la última vez
+    async function registrarPasivo(id) {
+        const u = (registrosPorPasivo(await gsGetLocal()).get(id) || [])[0], k = u && getAccountKey(u);
+        nav('inicio', document.querySelector('.tab-item'));
+        selectAccount(k && tarjetaActiva(k) ? k : 'personal');
+        document.getElementById('f_cat').value = catPrevia = CAT_PASIVO;
+        pintarLista('f_cat');
+        elegirPasivo('inicio', id);
+        scrollTo(0, 0);
+    }
+
+    // Lo pendiente de un conjunto no dice de quién es: la persona lo aclara una vez
+    function presConjuntos(all) {
+        const ss = estadoConjuntos(all).sets.filter(s => s.falta > 0 && s.items.some(i => i.falta && i.r && esGasto(i.r)));
+        if (!ss.length) return '';
+        return `<div class="form-card pr-card"><div class="pr-cab"><h3>¿Quién paga estos conjuntos?</h3></div><p class="cfg-nota">Mientras no lo digas, cuentan como tuyos.</p>
+            ${ss.map(s => `<div class="pr-cj" onchange="quienConjunto('${s.id}')"><span><b>${ahEsc(s.nombre)}</b><small>${dinero(s.falta)}</small></span>${segHTML(`cjq_${s.id}`, `Quién paga ${ahEsc(s.nombre)}`, [['yo', 'Yo'], ['otro', 'Otra persona']], s.quien)}</div>`).join('')}</div>`;
+    }
+    function quienConjunto(id) {
+        conjuntos.find(c => c.id === id).quien = segValor(`cjq_${id}`);
+        guardarConjuntos();
+        renderPres();
+    }
+
+    // Qué gastos forman una categoría o cuenta
+    async function verGastosPres(tipo, k) {
+        const all = await gsGetLocal(), per = periodoDe(presFecha || todayLocalISO()), res = resumenPres(all, per);
+        const items = res.items.filter(({ r }) => tipo === 'cat' ? r.cat === k : getAccountKey(r) === k).sort((a, b) => b.r.date.localeCompare(a.r.date) || b.r.ts - a.r.ts);
+        document.getElementById('modalContent').innerHTML = `<div class="con-head"><h3>${tipo === 'cat' ? catNombre(k) : ahEsc(getAccName(k))} · ${per.nombre}</h3></div>
+            ${items.map(({ r, yo, otro }) => `<button class="pr-fila" onclick="showDetail(${r.id})"><span class="pr-linea"><b>${ahEsc(r.desc)}</b><b>${dinero(yo)}</b></span><small>${fechaCorta(r.date)} · ${ahEsc(tipo === 'cat' ? getAccName(getAccountKey(r)) : catNombre(r.cat))}${otro ? ` · ${dinero(otro)} de otra persona` : ''}</small></button>`).join('') || '<p class="cfg-nota" style="margin-top:12px;">Sin gastos en este periodo.</p>'}
+            <button class="btn-cancelar" onclick="closeModal()">Cerrar</button>`;
+        document.getElementById('modalContent').scrollTop = 0;
+        document.getElementById('modalGeneric').classList.add('show');
+    }
+
+    /* --- Límites --- */
+    // Promedio de lo propio en los últimos 3 periodos completos con datos
+    function promediosPres(all, tipo) {
+        const partes = partesDe(all), primero = all.reduce((m, r) => r.date < m ? r.date : m, '9999'), rs = [];
+        let ini = periodoDe(todayLocalISO(), tipo).ini;
+        while (rs.length < 3) { const p = periodoDe(masDias(ini, -1), tipo); if (p.ini < primero) break; rs.push(resumenPres(all, p, partes)); ini = p.ini; }
+        const prom = (f) => rs.length ? c2(repSuma(rs, f) / rs.length) : 0;
+        return { n: rs.length, total: prom(r => r.yo), cat: Object.fromEntries(CATS_GASTO.map(([k]) => [k, prom(r => r.cat[k]?.yo || 0)])), cta: Object.fromEntries(repCuentas().map(k => [k, prom(r => r.cta[k]?.yo || 0)])) };
+    }
+    let presProm = null;
+    async function openLimites(tipo = presCfg().periodo) {
+        const lim = presLimites(tipo), prom = presProm = promediosPres(await gsGetLocal(), tipo);
+        const campo = (g, k, t, v, p) => `<div class="pr-lim"><label for="pl_${g}_${k}"><b>${t}</b><small>${p ? `Tu promedio: ${dinero(p)}` : 'Sin gastos recientes'}</small></label><input type="text" id="pl_${g}_${k}" data-g="${g}" data-k="${k}" class="input-ctrl" inputmode="numeric" autocomplete="off" placeholder="Sin límite" value="${v ? v.toFixed(2) : ''}" oninput="formatMoneyInput(this); sumaLimites()"></div>`;
+        document.getElementById('modalContent').innerHTML = `
+            <h3>Límites</h3>
+            <div class="form-group" onchange="openLimites(segValor('pl_periodo'))">${segHTML('pl_periodo', 'Periodo', [['mes', 'Cada mes'], ['ciclo', nombreCiclo()]], tipo)}</div>
+            <p class="cfg-nota">Solo avisan, nunca te impiden registrar. Cuentan lo que pagas tú. Deja vacío lo que no quieras limitar.</p>
+            ${prom.total ? `<button class="tj-agregar" style="margin-bottom:12px;" onclick="usarPromedios()">Usar mis promedios${prom.n > 1 ? ` (${prom.n} ${tipo === 'mes' ? 'meses' : 'periodos'})` : ''}</button>` : ''}
+            <h4 class="cfg-sub">Por categoría</h4>${CATS_GASTO.filter(([k]) => lim.cat[k] || prom.cat[k] || !['📅_cuotas', '📦_otros'].includes(k)).map(([k, t]) => campo('cat', k, t, lim.cat[k], prom.cat[k])).join('')}
+            <h4 class="cfg-sub">Total</h4>${campo('total', 't', 'Todo junto', lim.total, prom.total)}
+            <h4 class="cfg-sub">Por cuenta (opcional)</h4>${repCuentas().map(k => campo('cta', k, ahEsc(getAccName(k)), lim.cta[k], prom.cta[k])).join('')}
+            <div class="con-actions pas-fijo"><button class="con-cancel" onclick="closeModal()">Cancelar</button><button class="btn-save" onclick="guardarLimites()">Guardar</button></div>`;
+        sumaLimites();
+        document.getElementById('modalContent').scrollTop = 0;
+        document.getElementById('modalGeneric').classList.add('show');
+    }
+    const leerLimites = (g) => Object.fromEntries([...document.querySelectorAll(`.pr-lim [data-g="${g}"]`)].map(x => [x.dataset.k, c2(parseFloat(x.value) || 0)]).filter(([, v]) => v > 0));
+    function sumaLimites() {
+        const s = c2(repSuma(Object.values(leerLimites('cat')), v => v));
+        document.getElementById('pl_total_t').placeholder = s ? s.toFixed(2) : 'Sin límite';
+    }
+    function usarPromedios() {
+        document.querySelectorAll('.pr-lim [data-g="cat"]').forEach(x => { const p = presProm.cat[x.dataset.k]; x.value = p ? Math.ceil(p).toFixed(2) : ''; });
+        document.getElementById('pl_total_t').value = '';
+        sumaLimites();
+    }
+    function guardarLimites() {
+        const tipo = segValor('pl_periodo'), cat = leerLimites('cat'), cta = leerLimites('cta');
+        // Total vacío = la suma de las categorías
+        const total = leerLimites('total').t || c2(repSuma(Object.values(cat), v => v));
+        accountSettings.personal.presupuesto = { ...presCfg(), periodo: tipo, [tipo]: { total, cat, cta } };
+        saveSettings();
+        presFecha = null;
+        closeModal();
+        renderPres();
+        ['inicio', 'ahorro'].forEach(verPresNota);
+    }
+
+    /* --- Avisos --- */
+    // Límites que toca un gasto: categoría, cuenta y total. extra = lo que se está por registrar
+    function presAlertas(all, cat, cuenta, fecha, extra = 0) {
+        const lim = presLimites();
+        if (!CATS_GASTO.some(([c]) => c === cat) || !fecha || !(lim.total || lim.cat[cat] || lim.cta[cuenta])) return [];
+        const res = resumenPres(all, periodoDe(fecha));
+        return [[catNombre(cat), res.cat[cat]?.yo || 0, lim.cat[cat]], [getAccName(cuenta), res.cta[cuenta]?.yo || 0, lim.cta[cuenta]], ['tu presupuesto total', res.yo, lim.total]]
+            .filter(([, , l]) => l).map(([nombre, g, l]) => ({ nombre, limite: l, queda: c2(l - g - extra), nivel: nivelPres(c2(g + extra), l) })).filter(a => a.nivel !== 'ok');
+    }
+    async function verPresNota(ctx) {
+        const v = (id) => document.getElementById(id), caja = v(ctx === 'ahorro' ? 'ahPresNota' : 'presNota');
+        const gasto = ctx !== 'ahorro' || v('ah_tipo').value === 'gasto', monto = parseFloat(v(PAS_CAMPOS[ctx][1]).value) || 0, cat = v(ctx === 'ahorro' ? 'ah_cat' : 'f_cat').value;
+        let html = '';
+        if (gasto && monto > 0 && !(ctx === 'ahorro' ? conSel.ahorro : conSel.inicio).lineas) {
+            const cuenta = ctx === 'ahorro' ? 'ahorro' : curAcc === 'personal' ? 'personal' : curSub, quien = cuenta !== 'personal' && cuenta !== 'ahorro' && pasivoDe(pasSel[ctx])?.quien;
+            const extra = quien === 'otro' ? 0 : quien === 'medias' ? monto / 2 : monto;
+            const as = extra ? presAlertas(await gsGetLocal(), cat, cuenta, v(ctx === 'ahorro' ? 'ah_date' : 'f_date').value, extra) : [], mal = as.filter(a => a.nivel === 'mal');
+            if ((parseFloat(v(PAS_CAMPOS[ctx][1]).value) || 0) !== monto) return; // siguió escribiendo
+            html = mal.length ? `⚠️ Con este gasto te pasas:<br>${mal.map(a => `<b>${dinero(-a.queda)}</b> en ${ahEsc(a.nombre)}`).join('<br>')}` : as.length ? as.map(a => `Quedarían <b>${dinero(a.queda)}</b> en ${ahEsc(a.nombre)}`).join('<br>') : '';
+            caja.classList.toggle('mal', !!mal.length);
+        }
+        caja.innerHTML = html;
+        caja.classList.toggle('hidden', !html);
+    }
+    // Después de guardar
+    async function avisarPres(cat, cuenta, fecha) {
+        const mal = presAlertas(await gsGetLocal(), cat, cuenta, fecha).filter(a => a.nivel === 'mal');
+        if (mal.length) mostrarAviso(`⚠️ Guardado. Te pasaste ${mal.map(a => `${dinero(-a.queda)} en ${a.nombre}`).join(' y ')}.`);
+    }
+    let avisoReloj;
+    function mostrarAviso(t) {
+        const a = document.getElementById('aviso');
+        a.textContent = t; a.classList.add('show');
+        clearTimeout(avisoReloj);
+        avisoReloj = setTimeout(() => a.classList.remove('show'), 6000);
+    }
+
     /* ================= CUENTA DE AHORRO ================= */
     const CAT_A_AHORRO = '💰_ahorro', CAT_RETIRO = '↩️_retiro_ahorro';
     // Los traslados entre cuentas propias no son ingreso ni gasto.
@@ -3935,6 +4202,7 @@
 
     function ahElegirCat(v) {
         if (v === CAT_PASIVO) openPasivos('ahorro'); else limpiarPasivo('ahorro');
+        verPresNota('ahorro');
     }
 
     function ahVerSeleccion() {
@@ -3998,6 +4266,7 @@
             document.getElementById('ah_desc').value = '';
             document.getElementById('f_amtAh').value = '';
             limpiarSeleccion('ahorro');
+            if (tipo === 'gasto') avisarPres(document.getElementById('ah_cat').value, 'ahorro', date);
             limpiarPasivo('ahorro');
             document.getElementById('ah_cat').selectedIndex = 0;
             pintarLista('ah_cat');
@@ -4257,6 +4526,7 @@
             guardia = false;
             if (lista.classList.contains('show')) { cerrarLista(); setTimeout(proteger, 0); }
             else if (modal.classList.contains('show')) { closeModal(); setTimeout(proteger, 0); }
+            else if (document.getElementById('tab-whatsapp').classList.contains('active')) { nav('anidado', tabDe('anidado')); setTimeout(proteger, 0); }
             else if (!enInicio()) nav('inicio', document.querySelector('.tab-item'));
             else history.back();
         });
