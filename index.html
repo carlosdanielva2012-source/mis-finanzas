@@ -325,6 +325,7 @@
         [data-so="ios"] .btn-cancelar { border-radius: 16px; font-weight: 600; } [data-so="android"] .btn-cancelar { border-radius: 100px; font-weight: 600; }
         #cajaIngreso:empty { display: none; }
         /* Presupuesto */
+        .pr-real { font-size: 1.35rem; font-variant-numeric: tabular-nums; color: #166534; } .pr-real.mal { color: #b91c1c; }
         .pr-nav { position: relative; padding-left: 56px; padding-right: 56px; } .pr-nav > button { position: absolute !important; top: 50%; width: 44px; height: 44px; margin-top: -22px; border: none; border-radius: 50%; background: rgba(255,255,255,0.18); color: white; font-size: 1.5rem; line-height: 1; cursor: pointer; } .pr-nav > button:disabled { opacity: 0.3; } #presAnt { left: 10px; } #presSig { right: 10px; } .pr-nav h1 { font-size: clamp(1.8rem, 10vw, 2.8rem); } .pr-nav span { display: block; font-size: clamp(0.78rem, 3.9vw, 1rem); white-space: nowrap; }
         .nest-head-tools { flex-shrink: 0; } .reg-header-row h2 { min-width: 0; }
         .tab-bar .tab-item { flex: 1 1 auto; } .tab-bar .tab-item span { overflow: visible; white-space: nowrap; }
@@ -2664,6 +2665,54 @@
         porCategoria('De dónde entró el dinero', entradas, totIn, VERDE);
         porCategoria('En qué se fue el dinero', salidas, totOut, ROJO);
 
+        // --- Presupuesto y pasivos (solo con todas las cuentas: los límites son globales) ---
+        const pre = consolidado && !searchQ && repPresupuesto(all, start, end);
+        if (pre) {
+            const limite = (n) => R(n ? repDinero(n) : 'Sin límite', n ? {} : { textColor: GRIS });
+            const queda = (l, g) => l ? RN(l - g, { fontStyle: 'bold' }) : '';
+            const ult = pre.periodos[pre.periodos.length - 1], nombrePer = (x) => presCfg().periodo === 'mes' ? repMes(x.per.ini.slice(0, 7)) : `${repFecha(x.per.ini)} al ${repFecha(x.per.fin)}`;
+            const conLimite = pre.limTotal || ult.cats.some(c => c.limite);
+            if (ult.cats.length) {
+                seccion(`Presupuesto: ${nombrePer(ult)}`, `Cuenta lo que pagas tú, el día de la compra. Lo de otras personas va aparte.${conLimite ? '' : ' Aún no has puesto límites.'}`);
+                tabla({
+                    head: [['Categoría', titR('Límite'), titR('Gastaste tú'), titR('Te queda'), 'Usado', titR('De otros')]],
+                    body: ult.cats.map(c => Object.assign([txt(c.nombre), limite(c.limite), R(repDinero(c.yo)), queda(c.limite, c.yo), '', R(c.otro ? repDinero(c.otro) : '', { textColor: GRIS })], { emoji: splitCatEmoji(c.k).emoji, pct: c.limite ? c.yo / c.limite : null })),
+                    foot: [['Total', pre.limTotal ? R(repDinero(pre.limTotal)) : '', R(repDinero(ult.yo)), pre.limTotal ? RN(pre.limTotal - ult.yo) : '', '', R(repDinero(ult.otro))]],
+                    columnStyles: { 0: { cellWidth: 46, cellPadding: { top: 2.2, bottom: 2.2, left: 9, right: 2 } }, 1: { cellWidth: 26 }, 2: { cellWidth: 26 }, 3: { cellWidth: 26 }, 5: { cellWidth: 24 } },
+                    didDrawCell: (d) => {
+                        if (d.section !== 'body') return;
+                        if (d.column.index === 0) drawCellEmoji(doc, d.cell, d.row.raw.emoji);
+                        const pct = d.row.raw.pct;
+                        if (d.column.index === 4 && pct !== null) {
+                            const x = d.cell.x + 3, yy = d.cell.y + d.cell.height / 2 - 1.2, w = d.cell.width - 6;
+                            doc.setFillColor(226, 232, 240); doc.rect(x, yy, w, 2.4, 'F');
+                            if (pct > 0) { doc.setFillColor(...(pct > 1.0001 ? ROJO : pct >= 0.8 ? [234, 138, 12] : VERDE)); doc.rect(x, yy, Math.max(0.6, w * Math.min(1, pct)), 2.4, 'F'); }
+                        }
+                    }
+                });
+            }
+            if (pre.periodos.length > 1) {
+                const ps = pre.periodos.slice(-12), nota = [pre.limTotal ? 'Usa tu límite actual para todos los periodos.' : '', pre.periodos.length > 12 ? 'Se muestran los últimos 12.' : ''].filter(Boolean).join(' ');
+                seccion(presCfg().periodo === 'mes' ? 'Presupuesto mes a mes' : 'Presupuesto por periodo', nota);
+                tabla({
+                    head: [['Periodo', titR('Límite'), titR('Gastaste tú'), titR('Diferencia'), titR('De otros')]],
+                    body: ps.map(x => [nombrePer(x), limite(pre.limTotal), R(repDinero(x.yo)), queda(pre.limTotal, x.yo), R(repDinero(x.otro), { textColor: GRIS })])
+                });
+            }
+            if (pre.pas.length) {
+                const meses = new Set(pre.pas.map(x => x.iso)), uno = meses.size === 1, m = new Map();
+                pre.pas.forEach(x => { const a = m.get(x.p.id) || { p: x.p, n: 0, de: 0, esperado: 0, registrado: 0, estado: x.estado }; a.de++; a.n += x.registrado > 0; a.esperado += x.esperado; a.registrado += x.registrado; m.set(x.p.id, a); });
+                const filas = [...m.values()].sort((a, b) => a.p.nombre.localeCompare(b.p.nombre, 'es')), tot = (c) => repSuma(filas, f => f[c]);
+                seccion(uno ? `Pasivos de ${repMes([...meses][0].slice(0, 7)).toLowerCase()}` : 'Pasivos en estas fechas', `Esperado usa el monto actual de cada pasivo. Diferencia es lo registrado menos lo esperado.`);
+                tabla({
+                    head: [['Pasivo', 'Quién paga', titR('Esperado'), titR('Registrado'), titR('Diferencia'), uno ? 'Estado' : titR('Meses')]],
+                    body: filas.map(f => [{ content: txt(f.p.nombre), styles: { fontStyle: 'bold' } }, txt(repQuien(f.p)), R(repDinero(f.esperado)), R(repDinero(f.registrado)), R(repDinero(f.registrado - f.esperado), { textColor: f.registrado - f.esperado > 0.004 ? ROJO : OSCURO }), uno ? txt(f.estado) : R(`${f.n} de ${f.de}`)]),
+                    foot: [['Total', '', R(repDinero(tot('esperado'))), R(repDinero(tot('registrado'))), R(repDinero(tot('registrado') - tot('esperado'))), '']],
+                    columnStyles: { 1: { cellWidth: 30 }, 2: { cellWidth: 26 }, 3: { cellWidth: 26 }, 4: { cellWidth: 26 }, 5: { cellWidth: uno ? 34 : 20 } }
+                });
+            }
+        }
+
         // --- Pendientes ---
         const pend = repPendientes(data);
         const tablaPend = (titulo, ps, col, total) => {
@@ -2766,18 +2815,19 @@
             // Una sola fila de encabezado y solo datos debajo: así Excel, Numbers y Google Sheets filtran igual
             const F = 2, L = Math.max(F, F + filas.length - 1);
             const T = (k) => r2(repSuma(filas, f => f[k] || 0));
-            ws.getRow(1).values = ['Fecha', 'Mes', 'Cuenta', 'Tipo', 'Categoría', 'Descripción', 'Entró', 'Salió', 'Entre cuentas', 'Estado', 'Liquidado'];
+            ws.getRow(1).values = ['Fecha', 'Mes', 'Cuenta', 'Tipo', 'Categoría', 'Descripción', 'Entró', 'Salió', 'Entre cuentas', 'Estado', 'Liquidado', 'Pasivo', 'Tu parte'];
+            const partes = partesDe(all);
             cabecera(ws.getRow(1));
             filas.forEach((f, i) => {
                 const row = ws.getRow(F + i), r = f.r;
-                row.values = [fecha(r.date), repMesCorto(r.date), repCuenta(r), f.tipo, repCat(r), r.desc, f.ent, f.sal, f.int, r.amt < 0 ? (r.status === 'pending' && esLiquidable(r) ? 'Pendiente' : 'Pagado') : '', r.paidDate ? fecha(r.paidDate) : null];
+                row.values = [fecha(r.date), repMesCorto(r.date), repCuenta(r), f.tipo, repCat(r), r.desc, f.ent, f.sal, f.int, r.amt < 0 ? (r.status === 'pending' && esLiquidable(r) ? 'Pendiente' : 'Pagado') : '', r.paidDate ? fecha(r.paidDate) : null, pasNombre(r) || null, partes.has(r.id) ? r2(partes.get(r.id).yo) : null];
                 row.getCell(1).numFmt = row.getCell(11).numFmt = 'dd/mm/yyyy';
-                [7, 8, 9].forEach(c => { row.getCell(c).numFmt = DIN; });
+                [7, 8, 9, 13].forEach(c => { row.getCell(c).numFmt = DIN; });
                 row.getCell(7).font = { color: { argb: 'FF15803D' } };
                 row.getCell(8).font = { color: { argb: 'FFB91C1C' } };
             });
-            [12, 10, 14, 15, 20, 38, 13, 13, 15, 13, 13].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
-            ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: L, column: 11 } };
+            [12, 10, 14, 15, 20, 38, 13, 13, 15, 13, 13, 20, 13].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+            ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: L, column: 13 } };
 
             // --- Resumen (fórmulas ligadas a Movimientos) ---
             const rango = (c) => `Movimientos!$${c}$${F}:$${c}$${L}`;
@@ -2833,8 +2883,57 @@
             }
             n = bloque(n, 'Por cuenta', 'C', conMov, f => repCuenta(f.r));
             n = bloque(n, 'Por mes', 'B', unicos(f => repMesCorto(f.r.date)).sort(), f => repMesCorto(f.r.date));
-            bloque(n, 'Por categoría', 'E', unicos(f => repCat(f.r)).sort(), f => repCat(f.r));
+            n = bloque(n, 'Por categoría', 'E', unicos(f => repCat(f.r)).sort(), f => repCat(f.r));
             [24, 15, 15, 16, 15].forEach((w, i) => { res.getColumn(i + 1).width = w; if (i) res.getColumn(i + 1).numFmt = DIN; });
+
+            // --- Presupuesto y Pasivos (con todas las cuentas y sin búsqueda: los límites son globales) ---
+            const pre = regAccFilter === 'all' && !busca && repPresupuesto(all, desde, hasta);
+            if (pre) {
+                const wr = wb.addWorksheet('Presupuesto', { views: [{ state: 'frozen', ySplit: 1 }] });
+                wr.addRow(['Periodo', 'Categoría', 'Límite', 'Gastaste tú', 'Te queda', 'Usado', 'De otros']);
+                cabecera(wr.getRow(1));
+                pre.periodos.forEach(x => x.cats.forEach(c => {
+                    const i = wr.rowCount + 1, row = wr.addRow([x.clave, c.nombre, c.limite || null, r2(c.yo), null, null, r2(c.otro)]);
+                    if (c.limite) {
+                        row.getCell(5).value = { formula: `C${i}-D${i}`, result: r2(c.limite - c.yo) };
+                        row.getCell(6).value = { formula: `D${i}/C${i}`, result: c.yo / c.limite };
+                    }
+                    [3, 4, 5, 7].forEach(k => { row.getCell(k).numFmt = DIN; }); row.getCell(6).numFmt = '0%';
+                    if (c.limite && c.yo > c.limite) row.getCell(6).font = { bold: true, color: { argb: 'FFB91C1C' } };
+                }));
+                [presCfg().periodo === 'mes' ? 14 : 26, 18, 13, 14, 13, 10, 13].forEach((w, i) => { wr.getColumn(i + 1).width = w; });
+                const LR = Math.max(2, wr.rowCount);
+                wr.autoFilter = { from: { row: 1, column: 1 }, to: { row: LR, column: 7 } };
+
+                if (pre.pas.length) {
+                    const wq = wb.addWorksheet('Pasivos', { views: [{ state: 'frozen', ySplit: 1 }] });
+                    wq.addRow(['Mes', 'Pasivo', 'Quién paga', 'Monto', 'Esperado', 'Registrado', 'Diferencia', 'Tu parte', 'Estado']);
+                    cabecera(wq.getRow(1));
+                    pre.pas.forEach(x => {
+                        const i = wq.rowCount + 1, row = wq.addRow([repMesCorto(x.iso), x.p.nombre, repQuien(x.p), x.p.tipo === 'variable' ? 'Cambia' : 'Fijo', r2(x.esperado), r2(x.registrado), null, r2(x.tuyo), x.estado]);
+                        row.getCell(7).value = { formula: `F${i}-E${i}`, result: r2(x.registrado - x.esperado) };
+                        [5, 6, 7, 8].forEach(k => { row.getCell(k).numFmt = DIN; });
+                    });
+                    [10, 24, 22, 10, 13, 13, 13, 13, 24].forEach((w, i) => { wq.getColumn(i + 1).width = w; });
+                    wq.autoFilter = { from: { row: 1, column: 1 }, to: { row: wq.rowCount, column: 9 } };
+                }
+
+                // En Resumen: un renglón por periodo, ligado a la hoja Presupuesto
+                res.getCell(n, 1).value = 'Presupuesto'; res.getCell(n, 1).font = { bold: true, size: 13 };
+                res.getRow(n + 1).values = ['Periodo', 'Límite', 'Gastaste tú', 'De otros', 'Te queda'];
+                cabecera(res.getRow(n + 1));
+                pre.periodos.forEach((x, i) => {
+                    const f = n + 2 + i, suma = (c) => `SUMIFS(Presupuesto!$${c}$2:$${c}$${LR},Presupuesto!$A$2:$A$${LR},$A${f})`;
+                    res.getCell(f, 1).value = x.clave;
+                    if (pre.limTotal) res.getCell(f, 2).value = r2(pre.limTotal);
+                    res.getCell(f, 3).value = { formula: suma('D'), result: r2(x.yo) };
+                    res.getCell(f, 4).value = { formula: suma('G'), result: r2(x.otro) };
+                    if (pre.limTotal) res.getCell(f, 5).value = { formula: `B${f}-C${f}`, result: r2(pre.limTotal - x.yo) };
+                });
+                res.getCell(n + 2 + pre.periodos.length, 1).value = 'Periodos completos, con tus límites de hoy. Cuenta lo que pagas tú, el día de la compra.';
+                res.getCell(n + 2 + pre.periodos.length, 1).font = { italic: true, color: { argb: 'FF64748B' } };
+                if (presCfg().periodo !== 'mes') res.getColumn(1).width = 26;
+            }
 
             // --- Pendientes ---
             const wp = wb.addWorksheet('Pendientes', { views: [{ state: 'frozen', ySplit: 1 }] });
@@ -3984,7 +4083,7 @@
         renderPres();
     }
     async function renderPres() {
-        const all = await gsGetLocal(), hoy = todayLocalISO(), per = periodoDe(presFecha || hoy), res = resumenPres(all, per), lim = presLimites(), actual = per.fin >= hoy && per.ini <= hoy;
+        const all = await gsGetLocal(), hoy = todayLocalISO(), per = periodoDe(presFecha || hoy), partes = partesDe(all), res = resumenPres(all, per, partes), lim = presLimites(), actual = per.fin >= hoy && per.ini <= hoy;
         const queda = c2(lim.total - res.yo), hayLimites = lim.total || Object.keys(lim.cta).length, el = (id) => document.getElementById(id);
         el('presTitulo').textContent = `${!lim.total ? 'Gastaste' : queda < 0 ? 'Te pasaste' : actual ? 'Te quedan' : 'Te quedaron'} ${presCfg().periodo === 'mes' ? 'en' : '·'} ${per.nombre}`;
         el('presMonto').textContent = `$${Math.abs(lim.total ? queda : res.yo).toFixed(2)}`;
@@ -4002,6 +4101,7 @@
         const ctas = repCuentas().map(k => fila('cta', k, `<i class="pr-punto" style="background:${colorDe(k)[0]}"></i>${ahEsc(getAccName(k))}`)).join('');
         el('presCuerpo').innerHTML = `
             ${hayLimites ? '' : `<button class="tj-agregar" style="margin-bottom:14px;" onclick="openLimites()">＋ Poner límites</button>`}
+            ${actual ? presReal(all, partes) : ''}
             <div class="form-card pr-card"><div class="pr-cab"><h3>Por categoría</h3>${hayLimites ? '<button onclick="openLimites()">✏️ Límites</button>' : ''}</div>${cats || '<p class="cfg-nota">Sin gastos en este periodo.</p>'}</div>
             ${ctas ? `<div class="form-card pr-card"><div class="pr-cab"><h3>Por cuenta</h3></div>${ctas}</div>` : ''}
             ${actual ? presPasivos(all, res, lim) + presConjuntos(all) : ''}`;
@@ -4012,7 +4112,7 @@
         const regs = registrosPorPasivo(all), lista = pasivosActivos().map(p => ({ p, e: estadoPasivo(p, regs.get(p.id)), u: regs.get(p.id)?.[0] }));
         if (!lista.length) return `<div class="form-card pr-card"><div class="pr-cab"><h3>Pasivos del mes</h3></div><p class="cfg-nota">Guarda lo que pagas cada mes y aquí verás qué te falta.</p><button class="tj-agregar" onclick="openPasivos()">🧾 Mis pasivos</button></div>`;
         const dormidos = lista.filter(x => x.e.dormido), faltan = lista.filter(x => x.e.clase !== 'ok' && !x.e.dormido).sort((a, b) => a.e.orden - b.e.orden), hechos = lista.filter(x => x.e.ya).length;
-        const mio = (p) => p.quien === 'otro' ? 0 : p.quien === 'medias' ? p.monto / 2 : p.monto, suma = c2(repSuma(faltan, x => mio(x.p))), cierre = c2(res.yo + suma);
+        const mio = (p) => p.monto * parteDe(p), suma = c2(repSuma(faltan, x => mio(x.p))), cierre = c2(res.yo + suma);
         const fila = ({ p, e }) => `<button class="pr-fila pr-pas" onclick="registrarPasivo('${p.id}')"><span class="pr-linea"><b>${ahEsc(p.nombre)}</b><b>${pasMonto(p)}</b></span><small class="${e.clase}">${e.texto}${pasQuien(p) ? ` · ${ahEsc(pasQuien(p))}` : ''}</small></button>`;
         const tuyos = faltan.filter(x => x.p.quien !== 'otro'), ajenos = faltan.filter(x => x.p.quien === 'otro');
         return `<div class="form-card pr-card"><div class="pr-cab"><h3>Pasivos del mes</h3><button onclick="openPasivos()">Ver todos</button></div>
@@ -4055,6 +4155,59 @@
         document.getElementById('modalContent').scrollTop = 0;
         document.getElementById('modalGeneric').classList.add('show');
     }
+
+    /* --- Disponible real: el saldo de Personal menos los pasivos propios que faltan antes del próximo pago --- */
+    const parteDe = (p) => p.quien === 'otro' ? 0 : p.quien === 'medias' ? 0.5 : 1;
+    function disponibleReal(all, partes = partesDe(all)) {
+        const hoy = todayLocalISO(), pago = proximosPagos(1)[0], fin = masDias(dateToISO(pago.fecha), -1), regs = registrosPorPasivo(all), pagos = pagadoPor(all), items = [];
+        const mesN = (iso) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1, este = mesN(hoy);
+        pasivosActivos().forEach(p => {
+            const rs = regs.get(p.id) || [], e = estadoPasivo(p, rs), monto = c2(p.monto * parteDe(p));
+            if (!monto || e.dormido) return;
+            const ultimo = rs[0] && mesN(rs[0].date), cada = Number(p.cada) || 1, falta = e.clase !== 'ok';
+            for (let m = este; m <= mesN(fin); m++) {
+                if (m === este ? !falta : (Math.max(ultimo || 0, falta ? este : 0) || este) + cada !== m) continue;
+                if (!p.dia) { if (m === este) items.push({ p, monto, fecha: '' }); continue; }
+                const a = Math.floor(m / 12), f = dateToISO(new Date(a, m % 12, Math.min(Number(p.dia), new Date(a, m % 12 + 1, 0).getDate()), 12));
+                if (f <= fin) items.push({ p, monto, fecha: f });
+            }
+        });
+        items.sort((a, b) => (a.fecha || '9').localeCompare(b.fecha || '9') || b.monto - a.monto);
+        const saldo = c2(repSuma(all.filter(r => r.acc === 'personal'))), comprometido = c2(repSuma(items, i => i.monto)), real = c2(saldo - comprometido);
+        const enTarjetas = c2(repSuma(all.filter(r => r.acc === 'corriente' && r.status === 'pending' && partes.has(r.id)), r => Math.max(0, partes.get(r.id).yo - (pagos.get(r.id)?.yo || 0))));
+        return { saldo, comprometido, real, items, enTarjetas, pago: dateToISO(pago.fecha), porDia: real > 0 ? c2(real / pago.dias) : 0 };
+    }
+    function presReal(all, partes) {
+        const d = disponibleReal(all, partes), sinDia = d.items.filter(i => !i.fecha).length, n = d.items.length;
+        return `<div class="form-card pr-card"><div class="pr-cab"><h3>Disponible real</h3><b class="pr-real ${d.real < 0 ? 'mal' : ''}">${dinero(d.real)}</b></div>
+            <p class="cfg-nota">${n ? `Tu saldo de ${ahEsc(getAccName('personal'))} (${dinero(d.saldo)}) menos ${dinero(d.comprometido)} de tus pasivos que faltan` : `Tu saldo de ${ahEsc(getAccName('personal'))}. No te faltan pasivos`} antes del pago del ${fechaCorta(d.pago)}. ${d.real > 0 ? `Son <b>${dinero(d.porDia)} por día</b>.` : '<b class="mal">No te alcanza para cubrirlos.</b>'}</p>
+            ${n ? `<details class="pas-bajas"><summary>Qué se descuenta (${n})</summary>${d.items.map(i => `<button class="pr-fila" onclick="registrarPasivo('${i.p.id}')"><span class="pr-linea"><b>${ahEsc(i.p.nombre)}</b><b>${i.p.tipo === 'variable' ? '≈ ' : ''}${dinero(i.monto)}</b></span><small>${i.fecha ? `Vence el ${fechaCorta(i.fecha)}` : 'Sin día de vencimiento'}${i.p.quien === 'medias' ? ' · tu mitad' : ''}</small></button>`).join('')}</details>` : ''}
+            ${sinDia ? `<button class="pas-nota" onclick="openPasivos()"><span>${sinDia} no tiene${sinDia > 1 ? 'n' : ''} día de vencimiento, así que ${sinDia > 1 ? 'los' : 'lo'} descuento por precaución.</span><u>Ponerlo</u></button>` : ''}
+            ${d.enTarjetas ? `<p class="cfg-nota" style="margin:12px 0 0;">No incluye tu parte de lo que debes en tarjetas: <b>${dinero(d.enTarjetas)}</b>.</p>` : ''}</div>`;
+    }
+
+    /* --- Presupuesto para el PDF y el Excel --- */
+    // Periodos completos que tocan las fechas elegidas, siempre con los límites y montos esperados de hoy
+    function repPresupuesto(all, desde, hasta) {
+        const hoy = todayLocalISO(), primero = all.reduce((m, r) => r.date < m ? r.date : m, hoy), ini = desde && desde > primero ? desde : primero, fin = hasta && hasta < hoy ? hasta : hoy;
+        if (ini > fin) return null;
+        const partes = partesDe(all), lim = presLimites(), periodos = [], pas = [];
+        for (let per = periodoDe(ini); per.ini <= fin; per = periodoDe(masDias(per.fin, 1))) {
+            const res = resumenPres(all, per, partes);
+            periodos.push({ per, clave: presCfg().periodo === 'mes' ? repMesCorto(per.ini) : `${per.ini} a ${per.fin}`, yo: res.yo, otro: res.otro,
+                cats: CATS_GASTO.map(([k]) => ({ k, nombre: repCat({ cat: k }), limite: lim.cat[k] || 0, yo: res.cat[k]?.yo || 0, otro: res.cat[k]?.otro || 0 })).filter(c => c.limite || c.yo || c.otro) });
+        }
+        const mesN = (iso) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1, regs = registrosPorPasivo(all);
+        for (let m = mesN(ini); m <= mesN(fin); m++) [...pasivos()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).forEach(p => {
+            const todos = regs.get(p.id) || [], rs = todos.filter(r => mesN(r.date) === m), cada = Number(p.cada) || 1, previo = todos.find(r => mesN(r.date) < m), nace = Math.min(mesN(p.creado || hoy), todos.length ? mesN(todos[todos.length - 1].date) : Infinity);
+            const espera = m >= nace && (!p.baja || m < mesN(p.baja)) && (previo ? m - mesN(previo.date) >= cada && m - mesN(previo.date) < cada * 3 : m === nace || cada === 1);
+            if (!rs.length && !espera) return;
+            const iso = `${Math.floor(m / 12)}-${String(m % 12 + 1).padStart(2, '0')}-01`;
+            pas.push({ p, iso, esperado: p.monto || 0, registrado: c2(-repSuma(rs)), tuyo: c2(repSuma(rs, r => partes.get(r.id)?.yo || 0)), estado: rs.length ? 'Registrado' : m === mesN(hoy) ? estadoPasivo(p, todos).texto : 'Sin registro' });
+        });
+        return { periodos, pas, limTotal: lim.total, partes };
+    }
+    const repQuien = (p) => p.quien === 'otro' ? p.persona || 'Otra persona' : p.quien === 'medias' ? `A medias${p.persona ? ` con ${p.persona}` : ''}` : 'Yo';
 
     /* --- Límites --- */
     // Promedio de lo propio en los últimos 3 periodos completos con datos
