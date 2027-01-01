@@ -324,6 +324,17 @@
         .con-eliminar { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 0.85rem; }
         [data-so="ios"] .btn-cancelar { border-radius: 16px; font-weight: 600; } [data-so="android"] .btn-cancelar { border-radius: 100px; font-weight: 600; }
         #cajaIngreso:empty { display: none; }
+        /* Pasivos */
+        .pas-nota { width: 100%; margin-top: 8px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: none; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-size: 0.82rem; line-height: 1.4; text-align: left; cursor: pointer; } .pas-nota span { min-width: 0; overflow-wrap: anywhere; } .pas-nota u { flex-shrink: 0; font-weight: 700; text-decoration: none; color: #1d4ed8; }
+        .pas-fila.on, .pas-unico.on { border-color: #60a5fa; background: #eff6ff; }
+        .tj-datos .pas-est { display: inline-block; margin-top: 5px; padding: 2px 8px; border-radius: 7px; background: #f1f5f9; color: #475569; font-size: 0.72rem; font-style: normal; font-weight: 700; } .tj-datos .pas-est.ok { background: #dcfce7; color: #166534; } .tj-datos .pas-est.casi { background: #ffedd5; color: #9a3412; } .tj-datos .pas-est.mal { background: #fee2e2; color: #991b1b; }
+        .pas-unico { width: 100%; min-height: 50px; margin: 12px 0; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 14px; background: white; color: var(--text-dark); font-size: 0.95rem; font-weight: 700; text-align: left; cursor: pointer; } .pas-unico small { display: block; font-size: 0.75rem; font-weight: 400; color: #64748b; }
+        .pas-ordenar { margin-top: 8px; border-style: solid; border-color: #e2e8f0; background: #f8fafc; color: #475569; }
+        .pas-bajas { margin-top: 14px; font-size: 0.9rem; color: #475569; } .pas-bajas summary, .pas-grupo summary { cursor: pointer; } .pas-bajas summary { padding: 8px 0; font-weight: 700; }
+        .pas-pie { display: flex; gap: 8px; }
+        .pas-grupo { padding: 10px; margin-bottom: 8px; border: 1px solid #e2e8f0; border-radius: 14px; } .pas-grupo > div { display: flex; align-items: center; gap: 10px; } .pas-grupo > div .input-ctrl { flex: 1; min-width: 0; padding: 9px 10px; font-weight: 700; } .pas-grupo input[type=checkbox] { width: 22px; height: 22px; flex-shrink: 0; }
+        .pas-grupo summary { margin: 8px 0 0 32px; padding: 4px 0; font-size: 0.78rem; color: #64748b; } .pas-grupo label { display: flex; align-items: center; gap: 10px; padding: 7px 0 7px 32px; font-size: 0.85rem; } .pas-grupo label span { min-width: 0; overflow-wrap: anywhere; } .pas-grupo small { color: #64748b; }
+        .pas-fijo { position: sticky; bottom: -20px; margin: 15px -20px -20px; padding: 12px 20px 20px; background: white; border-top: 1px solid #e2e8f0; } .pas-fijo .btn-save:disabled { opacity: 0.5; }
         .cfg-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cfg-dos > div { min-width: 0; margin-bottom: 12px; } .cfg-dos .input-ctrl { padding: 12px 8px; text-overflow: ellipsis; }
         .cfg-sub { margin: 18px 0 4px; font-size: 0.95rem; } .cfg-nota { margin: 0 0 12px; font-size: 0.8rem; color: #64748b; }
         .ah-mov { display: flex; gap: 8px; } .ah-mov-lista { flex: 1; min-width: 0; }
@@ -422,7 +433,7 @@
         <div class="form-card">
             <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="f_date" class="input-ctrl"></div>
             <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="f_desc" class="input-ctrl" placeholder="Descripción"></div>
-            <div class="form-group"><label class="form-label">Categoría</label><div class="ah-mov"><div class="ah-mov-lista"><select id="f_cat" data-titulo="Categoría" class="input-ctrl" onchange="handleCat(this.value)"></select></div><div id="cajaIngreso" class="ah-mov"></div></div></div>
+            <div class="form-group"><label class="form-label">Categoría</label><div class="ah-mov"><div class="ah-mov-lista"><select id="f_cat" data-titulo="Categoría" class="input-ctrl" onchange="handleCat(this.value)"></select></div><div id="cajaIngreso" class="ah-mov"></div></div><button type="button" id="pasNota" class="pas-nota hidden" onclick="openPasivos('inicio')"></button></div>
             <div id="grpCuotas" class="form-group hidden"><label class="form-label">Total de cuotas</label><input type="number" id="f_cuotas" class="input-ctrl" inputmode="numeric" pattern="[0-9]*" placeholder="Ej: 3"></div>
             <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amt" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this); verProrrateo()"><div id="prorrateo" class="prorrateo hidden" aria-live="polite"></div></div>
             <button class="btn-save" id="saveBtn" onclick="doSave()">Guardar Registro</button>
@@ -444,9 +455,9 @@
                 <button type="button" id="ahAutopago" class="ah-auto hidden" aria-pressed="false" onclick="setAutopago(!ahAutopago)"><i aria-hidden="true"></i>Autopago</button></div>
                 <div id="ahAutopagoNota" class="prorrateo hidden">Quedará en <b>Personal → Pago Préstamo</b> para que lo repongas, todo o en partes. Al pagarlo, el dinero vuelve a Ahorro.</div></div>
             <div id="ahGrpPend" class="form-group hidden"><label class="form-label">Qué vas a pagar</label><button type="button" id="ah_pend" class="input-ctrl lista-btn" onclick="openConciliacion('pago', 'ahorro')"></button></div>
-            <div id="ahGrpCat" class="form-group hidden"><label class="form-label">Categoría</label><select id="ah_cat" data-titulo="Categoría" class="input-ctrl">
+            <div id="ahGrpCat" class="form-group hidden"><label class="form-label">Categoría</label><select id="ah_cat" data-titulo="Categoría" class="input-ctrl" onchange="ahElegirCat(this.value)">
                 <option value="🛒_dia_a_dia">🛒 Día a Día</option><option value="📉_pasivo">📉 Pasivo</option><option value="🍕_recreacion">🍕 Recreación</option><option value="📦_otros">📦 Otros</option>
-            </select></div>
+            </select><button type="button" id="ahPasNota" class="pas-nota hidden" onclick="openPasivos('ahorro')"></button></div>
             <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="ah_date" class="input-ctrl"></div>
             <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="ah_desc" class="input-ctrl" placeholder="Descripción"></div>
             <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amtAh" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this); ahVerProrrateo()"><div id="ahProrrateo" class="prorrateo hidden" aria-live="polite"></div></div>
@@ -934,7 +945,7 @@
                 </div>
                 <div id="cfg_ver" class="prorrateo" aria-live="polite"></div>
             </div>
-            <button class="tj-agregar" style="margin-top:14px;" onclick="openSetup()">💳 Mis tarjetas (${tarjetasActivas().length})</button>
+            <div class="cfg-dos" style="margin-top:14px;"><button class="tj-agregar" onclick="openSetup()">💳 Mis tarjetas (${tarjetasActivas().length})</button><button class="tj-agregar" onclick="openPasivos()">🧾 Mis pasivos (${pasivosActivos().length})</button></div>
             <div class="con-actions"><button class="con-cancel" onclick="closeModal()">Cancelar</button><button class="btn-save" onclick="applySettings()">Guardar</button></div>`;
         verCiclo();
         document.getElementById('modalGeneric').classList.add('show');
@@ -973,6 +984,7 @@
 
     function updateCats() {
         clearConciliacion(); // la lista vuelve a su primera categoría
+        limpiarPasivo('inicio');
         const s = document.getElementById('f_cat'); s.innerHTML = '';
         const c = curAcc === 'personal' ? 
             [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'💰_ahorro',t:'💰 Pasar a Ahorro'},{v:CAT_INGRESO,t:'💵 Ingreso'},{v:'🏦_prestamo',t:'🏦 Préstamo (me deben)'},{v:'🫴_debo',t:'🫴 Debo (yo debo)'},{v:'🤑_pago_prestamo',t:'🤑 Pago Préstamo'},...(tarjetasActivas().length ? [{v:'💳_pago_tarjeta',t:'💳 Pago Tarjeta'}] : [])] :
@@ -996,10 +1008,12 @@
     function handleCat(v) {
         if (v !== catPrevia) {
             clearConciliacion();
+            limpiarPasivo('inicio');
             document.getElementById('cajaIngreso').innerHTML = v === CAT_INGRESO ? segHTML('f_ingreso', 'Tipo de ingreso', TIPOS_INGRESO, 'trabajo') : '';
         }
         catPrevia = v;
         document.getElementById('grpCuotas').classList.toggle('hidden', v !== '📅_cuotas');
+        if (v === CAT_PASIVO) openPasivos('inicio');
         if (v.includes('pago') || v.includes('tarjeta')) openConciliacion(v);
     }
 
@@ -1330,6 +1344,7 @@
         if (grupos.length > 1) { entry.amt = -partes[0].monto; entry.subAcc = partes[0].sub; }
         if (ca === '📅_cuotas') { entry.total_cuotas = parseInt(document.getElementById('f_cuotas').value) || 1; entry.cuotas_pagadas = 0; }
         if (ca === '🫴_debo') { entry.debtAmt = am; }
+        if (ca === CAT_PASIVO && pasivoDe(pasSel.inicio)) entry.pasivoId = pasSel.inicio;
         if (ca === CAT_INGRESO) entry.ingreso = segValor('f_ingreso') || 'trabajo';
 
         if (pagaTarjeta) partes.forEach((p, i) => {
@@ -1441,7 +1456,7 @@
 
         const accKey = getAccountKey(r);
         const accText = `${getAccName(accKey)} ${accKey === 'personal' || accKey === 'ahorro' ? accKey : 'corriente tarjeta'}`;
-        const haystack = normalizeText(`${r.desc} ${catTexto(r)} ${accText} ${r.date}`);
+        const haystack = normalizeText(`${r.desc} ${pasNombre(r)} ${catTexto(r)} ${accText} ${r.date}`);
         if (haystack.includes(normQ)) return true;
 
         const cleanNum = q.replace(/[$,\s+-]/g, '');
@@ -1741,6 +1756,7 @@
 
                 let st = (r.amt < 0 || isDebo) ? (r.status === 'paid' ? '<span class="status-pill status-paid">✅</span>' : '<span class="status-pill status-pending">⏳</span>') : '';
                 let extra = r.cat === '📅_cuotas' ? `<br><small style="color:var(--primary-p); font-weight:bold;">CUOTA: ${r.cuotas_pagadas}/${r.total_cuotas}</small>` : '';
+                if (pasNombre(r) && !pasIgual(pasNombre(r), r.desc)) extra += `<br><small style="color:#475569;">🧾 ${ahEsc(pasNombre(r))}</small>`;
                 let accTag = regAccFilter === 'all' ? getAccountBadgeHTML(r) : (r.acc === 'corriente' ? getAccountBadgeHTML(r) : '');
 
                 let venc = (r.acc === 'corriente' && r.status === 'pending' && r.amt < 0) ? getDaysToPay(r.date, r.cuotas_pagadas || 0, r.subAcc) : null;
@@ -2219,7 +2235,7 @@
         const modal = document.getElementById('modalGeneric');
         const content = document.getElementById('modalContent');
         const dispAmt = r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt);
-        let html = `<h3>Detalles</h3><p><b>Cuenta:</b> ${getAccName(getAccountKey(r))}</p><p><b>Fecha:</b> ${r.date}</p>${r.cat === CAT_INGRESO ? `<p><b>Tipo:</b> ${repCat(r)}</p>` : ''}<p><b>Descripción:</b> ${ahEsc(r.desc)}</p><p><b>Monto:</b> $${dispAmt.toFixed(2)}${r.cat === '🫴_debo' ? ' <small style="color:#991b1b;">(deuda — no afecta saldo)</small>' : ''}</p>`;
+        let html = `<h3>Detalles</h3><p><b>Cuenta:</b> ${getAccName(getAccountKey(r))}</p><p><b>Fecha:</b> ${r.date}</p>${r.cat === CAT_INGRESO ? `<p><b>Tipo:</b> ${repCat(r)}</p>` : ''}${pasNombre(r) ? `<p><b>Pasivo:</b> ${ahEsc(pasNombre(r))}</p>` : ''}<p><b>Descripción:</b> ${ahEsc(r.desc)}</p><p><b>Monto:</b> $${dispAmt.toFixed(2)}${r.cat === '🫴_debo' ? ' <small style="color:#991b1b;">(deuda — no afecta saldo)</small>' : ''}</p>`;
         if (r.originAcc) {
             html += `<p style="font-size:0.8rem;color:#1d4ed8;"><b>💱 Pago realizado desde:</b> Cuenta ${r.originAcc === 'corriente' ? 'Corriente' : getAccName(r.originAcc)}</p>`;
         }
@@ -2282,6 +2298,7 @@
             content.innerHTML = `<h3>Editar</h3>
                 <div class="form-group"><label class="form-label" for="ed_desc">Descripción</label><input type="text" id="ed_desc" class="input-ctrl" value="${ahEsc(r.desc)}"></div>
                 ${r.cat === CAT_INGRESO ? `<div class="form-group"><span class="form-label">Tipo de ingreso</span>${segHTML('ed_ingreso', 'Tipo de ingreso', TIPOS_INGRESO, r.ingreso)}</div>` : ''}
+                ${r.cat === CAT_PASIVO || r.pasivoId ? `<div class="form-group"><label class="form-label" for="ed_pasivo">Pasivo</label><select id="ed_pasivo" class="input-ctrl"><option value="">Gasto único</option>${pasivos().filter(p => !p.baja || p.id === r.pasivoId).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(p => `<option value="${p.id}" ${p.id === r.pasivoId ? 'selected' : ''}>${ahEsc(p.nombre)}</option>`).join('')}</select></div>` : ''}
                 <div class="form-group"><label class="form-label" for="ed_amt">Monto</label><input type="number" id="ed_amt" class="input-ctrl" inputmode="decimal" value="${dispAmt}"></div>
                 <div class="con-actions"><button class="con-eliminar" onclick="deleteReg(${r.id})">Eliminar</button><button class="btn-save" onclick="saveEdit(${r.id})">Guardar</button></div>
                 <button class="btn-cancelar" onclick="closeModal()">Cancelar</button>`;
@@ -2295,6 +2312,8 @@
             const r = e.target.result;
             r.desc = document.getElementById('ed_desc').value;
             if (r.cat === CAT_INGRESO) r.ingreso = segValor('ed_ingreso') || r.ingreso;
+            const edPas = document.getElementById('ed_pasivo');
+            if (edPas) { if (edPas.value) r.pasivoId = edPas.value; else delete r.pasivoId; }
             const nAmt = parseFloat(document.getElementById('ed_amt').value);
             if (isNaN(nAmt)) return alert('Monto inválido');
             if (r.transferId) {
@@ -3604,6 +3623,257 @@
 
     gsShowStatus();
 
+    /* ================= PASIVOS: LO QUE SE PAGA CADA MES ================= */
+    // El catálogo va dentro de los ajustes, así viaja con Sheets y con el respaldo. Cada registro guarda solo pasivoId.
+    // {id, nombre, tipo:'fijo'|'variable', monto, cada (meses), dia ('' = sin día), quien:'yo'|'medias'|'otro', persona, creado, baja}
+    const CAT_PASIVO = '📉_pasivo';
+    const pasivos = () => accountSettings.personal.pasivos || (accountSettings.personal.pasivos = []);
+    const pasivoDe = (id) => id ? pasivos().find(p => p.id === id) : null;
+    const pasivosActivos = () => pasivos().filter(p => !p.baja).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const pasNombre = (r) => pasivoDe(r.pasivoId)?.nombre || '';
+    const pasSel = { inicio: null, ahorro: null }; // id elegido, 'unico' o null
+    const pasAuto = { inicio: {}, ahorro: {} };    // lo que se escribió solo, para no borrar lo que escribió la persona
+    const PAS_CAMPOS = { inicio: ['f_desc', 'f_amt', 'pasNota'], ahorro: ['ah_desc', 'f_amtAh', 'ahPasNota'] };
+    const fechaCorta = (iso) => { const [a, m, d] = iso.split('-').map(Number), f = new Date(a, m - 1, d, 12); return `${d} ${f.toLocaleDateString('es-SV', { month: 'short' }).replace('.', '')}${a === new Date().getFullYear() ? '' : ` ${a}`}`; };
+
+    function registrosPorPasivo(all) {
+        const m = new Map();
+        all.forEach(r => { if (r.pasivoId && r.amt < 0) m.set(r.pasivoId, [...(m.get(r.pasivoId) || []), r]); });
+        m.forEach(rs => rs.sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts));
+        return m;
+    }
+
+    // Cómo va un pasivo este mes. orden: lo vencido primero y lo ya registrado al final
+    function estadoPasivo(p, regs = []) {
+        const hoy = todayLocalISO(), mesN = (iso) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1, este = mesN(hoy), u = regs[0], cada = Number(p.cada) || 1;
+        if (u && mesN(u.date) >= este) return { clase: 'ok', texto: `Registrado ${fechaCorta(u.date)}`, orden: 500, ya: u };
+        const toca = u ? mesN(u.date) + cada : mesN(p.creado || hoy);
+        if (toca > este) return { clase: 'ok', texto: `Próximo: ${new Date(Math.floor(toca / 12), toca % 12, 1).toLocaleDateString('es-SV', { month: 'short', year: 'numeric' }).replace('.', '')}`, orden: 600 };
+        if (!p.dia) return { clase: '', texto: 'Pendiente este mes', orden: 100 };
+        const ultimo = new Date(Math.floor(este / 12), este % 12 + 1, 0).getDate(), d = Math.min(Number(p.dia), ultimo) - Number(hoy.slice(8));
+        return d < 0 ? { clase: 'mal', texto: `Venció hace ${-d} día${d < -1 ? 's' : ''}`, orden: d } : { clase: d <= 3 ? 'casi' : '', texto: d ? `Vence en ${d} día${d > 1 ? 's' : ''}` : 'Vence hoy', orden: d };
+    }
+    const pasQuien = (p) => p.quien === 'otro' ? `lo paga ${p.persona || 'otra persona'}` : p.quien === 'medias' ? `a medias${p.persona ? ` con ${p.persona}` : ''}` : '';
+    const pasMonto = (p) => p.monto > 0 ? `${p.tipo === 'variable' ? '≈ ' : ''}${dinero(p.monto)}` : '';
+
+    /* --- Elegir al registrar, o administrar desde ⚙️ (ctx vacío) --- */
+    async function openPasivos(ctx = '') {
+        const regs = registrosPorPasivo(await gsGetLocal()), sel = ctx && pasSel[ctx];
+        const filas = pasivosActivos().map(p => ({ p, e: estadoPasivo(p, regs.get(p.id)) })).sort((a, b) => a.e.orden - b.e.orden);
+        const bajas = pasivos().filter(p => p.baja);
+        const fila = ({ p, e }) => `<div class="tj-fila pas-fila ${sel === p.id ? 'on' : ''}" data-txt="${ahEsc(normalizeText(`${p.nombre} ${p.persona || ''}`))}">
+                <button class="tj-datos" onclick="${ctx ? `elegirPasivo('${ctx}', '${p.id}')` : `openPasivo('${p.id}')`}">
+                    <b>${ahEsc(p.nombre)}</b><span>${[pasMonto(p), pasQuien(p)].filter(Boolean).map(ahEsc).join(' · ') || 'Sin monto fijo'}</span><em class="pas-est ${e.clase}">${e.texto}</em>
+                </button>
+                <button class="tj-btn" aria-label="Editar ${ahEsc(p.nombre)}" onclick="openPasivo('${p.id}', '${ctx}')">✏️</button></div>`;
+        document.getElementById('modalContent').innerHTML = `
+            <div class="con-head"><h3>${ctx ? '¿Qué pasivo pagas?' : '🧾 Mis pasivos'}</h3></div>
+            ${ctx ? `<button class="pas-unico ${sel === 'unico' ? 'on' : ''}" onclick="elegirPasivo('${ctx}', '')">Es un gasto único<small>No se repite cada mes</small></button>` : '<p class="cfg-nota" style="margin-top:12px;">Lo que pagas cada mes: luz, teléfono, universidad…</p>'}
+            ${filas.length > 7 ? `<input type="search" class="input-ctrl" style="margin-bottom:10px;" placeholder="Buscar pasivo" aria-label="Buscar pasivo" oninput="filtrarPasivos(this.value)">` : ''}
+            <div id="pasLista">${filas.map(fila).join('') || '<p style="color:#64748b; font-size:0.9rem;">Aún no tienes pasivos guardados.</p>'}</div>
+            <button class="tj-agregar" onclick="openPasivo('', '${ctx}')">＋ Pasivo nuevo</button>
+            <button class="tj-agregar pas-ordenar" onclick="openOrdenar('${ctx}')">✨ Ordenar registros anteriores</button>
+            ${bajas.length ? `<details class="pas-bajas"><summary>Dados de baja (${bajas.length})</summary>${bajas.map(p => `<div class="tj-fila"><button class="tj-datos" onclick="openPasivo('${p.id}', '${ctx}')"><b>${ahEsc(p.nombre)}</b><span>Desde ${fechaCorta(p.baja)}</span></button></div>`).join('')}</details>` : ''}
+            <button class="btn-cancelar" onclick="closeModal()">${ctx ? 'Cancelar' : 'Cerrar'}</button>`;
+        document.getElementById('modalContent').scrollTop = 0;
+        document.getElementById('modalGeneric').classList.add('show');
+    }
+    function filtrarPasivos(t) {
+        const q = normalizeText(t).trim();
+        document.querySelectorAll('#pasLista .pas-fila').forEach(f => f.classList.toggle('hidden', !f.dataset.txt.includes(q)));
+    }
+
+    function pasEscribir(ctx, campo, valor) {
+        const el = document.getElementById(PAS_CAMPOS[ctx][campo === 'desc' ? 0 : 1]);
+        if (!el.value || el.value === pasAuto[ctx][campo]) { el.value = valor; pasAuto[ctx][campo] = valor; }
+    }
+    function elegirPasivo(ctx, id) {
+        const p = pasivoDe(id);
+        pasSel[ctx] = p ? p.id : 'unico';
+        pasEscribir(ctx, 'desc', p ? p.nombre : '');
+        pasEscribir(ctx, 'monto', p && p.tipo === 'fijo' && p.monto > 0 ? p.monto.toFixed(2) : '');
+        closeModal();
+        verPasivo(ctx);
+    }
+    function limpiarPasivo(ctx) {
+        if (!pasSel[ctx]) return;
+        pasEscribir(ctx, 'desc', ''); pasEscribir(ctx, 'monto', '');
+        pasSel[ctx] = null; pasAuto[ctx] = {};
+        verPasivo(ctx);
+    }
+    // Línea bajo la categoría: qué pasivo es y si ya se registró este mes
+    async function verPasivo(ctx) {
+        const caja = document.getElementById(PAS_CAMPOS[ctx][2]), sel = pasSel[ctx], p = pasivoDe(sel);
+        caja.classList.toggle('hidden', !sel);
+        if (!sel) return;
+        let t = 'Gasto único';
+        if (p) {
+            const regs = registrosPorPasivo(await gsGetLocal()).get(p.id) || [], ya = estadoPasivo(p, regs).ya;
+            if (pasSel[ctx] !== sel) return;
+            t = `🧾 <b>${ahEsc(p.nombre)}</b>${ya ? `<br>⚠️ Ya registraste ${dinero(-ya.amt)} el ${fechaCorta(ya.date)}` : regs[0] && p.tipo !== 'fijo' ? ` · último: ${dinero(-regs[0].amt)}` : ''}`;
+        }
+        caja.innerHTML = `<span>${t}</span><u>Cambiar</u>`;
+    }
+
+    /* --- Crear, editar, dar de baja --- */
+    async function openPasivo(id, ctx = '') {
+        const p = pasivoDe(id) || { tipo: 'fijo', cada: '1', dia: '', quien: 'yo' };
+        const regs = id ? registrosPorPasivo(await gsGetLocal()).get(id) || [] : [];
+        const ops = (lista, v) => lista.map(([k, t]) => `<option value="${k}" ${k === String(v ?? '') ? 'selected' : ''}>${t}</option>`).join('');
+        const nombre = id ? p.nombre : ctx ? document.getElementById(PAS_CAMPOS[ctx][0]).value.trim() : '';
+        document.getElementById('modalContent').innerHTML = `
+            <h3>${id ? 'Editar pasivo' : 'Pasivo nuevo'}</h3>
+            <div class="form-group"><label class="form-label" for="pa_nombre">Nombre</label><input type="text" id="pa_nombre" class="input-ctrl" maxlength="40" placeholder="Ej: Luz casa" value="${ahEsc(nombre)}"></div>
+            <div class="form-group"><span class="form-label">Monto</span>${segHTML('pa_tipo', 'Tipo de monto', [['fijo', 'Siempre igual'], ['variable', 'Cambia']], p.tipo)}
+                <input type="text" id="pa_monto" class="input-ctrl" style="margin-top:8px;" inputmode="numeric" placeholder="0.00" autocomplete="off" aria-label="Monto esperado" oninput="formatMoneyInput(this)" value="${p.monto > 0 ? p.monto.toFixed(2) : ''}"></div>
+            <div class="cfg-dos">
+                <div><label class="form-label" for="pa_cada">Se paga</label><select id="pa_cada" class="input-ctrl">${ops([['1', 'Cada mes'], ['2', 'Cada 2 meses'], ['3', 'Cada 3 meses'], ['6', 'Cada 6 meses'], ['12', 'Cada año']], p.cada)}</select></div>
+                <div><label class="form-label" for="pa_dia">Vence</label><select id="pa_dia" class="input-ctrl">${ops([['', 'Sin día fijo'], ...Array.from({ length: 30 }, (_, i) => [`${i + 1}`, `Día ${i + 1}`]), ['31', 'Último día']], p.dia)}</select></div>
+            </div>
+            <div class="form-group" onchange="document.getElementById('pa_persona').classList.toggle('hidden', segValor('pa_quien') === 'yo')"><span class="form-label">Quién lo paga</span>${segHTML('pa_quien', 'Quién lo paga', [['yo', 'Yo'], ['medias', 'A medias'], ['otro', 'Otra persona']], p.quien)}
+                <input type="text" id="pa_persona" class="input-ctrl ${p.quien === 'yo' ? 'hidden' : ''}" style="margin-top:8px;" maxlength="30" placeholder="¿Quién? (opcional)" aria-label="Nombre de la otra persona" value="${ahEsc(p.persona || '')}"></div>
+            ${regs.length ? `<div class="prorrateo"><b>${regs.length} registro${regs.length > 1 ? 's' : ''}</b> · promedio ${dinero(-repSuma(regs) / regs.length)}<br>${regs.slice(0, 3).map(r => `${fechaCorta(r.date)}: ${dinero(-r.amt)}`).join(' · ')}</div>` : ''}
+            <div class="con-actions"><button class="con-cancel" onclick="openPasivos('${ctx}')">Cancelar</button><button class="btn-save" onclick="guardarPasivo('${id || ''}', '${ctx}')">Guardar</button></div>
+            ${!id ? '' : `<div class="pas-pie"><button class="tj-quitar" style="color:${p.baja ? '#166534' : '#b45309'}" onclick="bajaPasivo('${id}', '${ctx}')">${p.baja ? 'Reactivar' : 'Ya no lo pago'}</button><button class="tj-quitar" onclick="eliminarPasivo('${id}', '${ctx}', ${regs.length})">Eliminar</button></div>
+            <p class="tj-nota">${p.baja ? 'Está dado de baja. Su historial se conserva.' : '"Ya no lo pago" lo quita de la lista y conserva su historial.'}</p>`}`;
+        document.getElementById('modalContent').scrollTop = 0;
+        document.getElementById('modalGeneric').classList.add('show');
+    }
+
+    const pasIgual = (a, b) => normalizeText(a).trim().replace(/\s+/g, ' ') === normalizeText(b).trim().replace(/\s+/g, ' ');
+    const pasNuevoId = () => `p_${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+    async function vincularPasivo(ids, pasivoId) {
+        const tx = db.transaction('trans', 'readwrite'), st = tx.objectStore('trans');
+        ids.forEach(id => { st.get(id).onsuccess = (e) => { const { pasivoId: _, ...r } = e.target.result; st.put(pasivoId ? { ...r, pasivoId } : r); }; });
+        await new Promise((ok, mal) => { tx.oncomplete = ok; tx.onabort = () => mal(tx.error); });
+    }
+    const idsDePasivo = async (id) => (await gsGetLocal()).filter(r => r.pasivoId === id).map(r => r.id);
+
+    async function guardarPasivo(id, ctx) {
+        const v = (c) => document.getElementById(`pa_${c}`).value.trim(), nombre = v('nombre');
+        if (!nombre) return alert('Escribe un nombre para el pasivo.');
+        const otro = pasivos().find(p => p.id !== id && pasIgual(p.nombre, nombre));
+        if (otro && !id) return alert(`Ya tienes un pasivo llamado "${otro.nombre}"${otro.baja ? ', dado de baja. Puedes reactivarlo' : ''}.`);
+        if (otro) {
+            if (!confirm(`Ya existe "${otro.nombre}".\n\n¿Unir los dos? Sus registros quedarán juntos en "${otro.nombre}".`)) return;
+            await vincularPasivo(await idsDePasivo(id), otro.id);
+            accountSettings.personal.pasivos = pasivos().filter(p => p.id !== id);
+            Object.keys(pasSel).forEach(c => { if (pasSel[c] === id) pasSel[c] = otro.id; });
+            saveSettings();
+            return openPasivos(ctx);
+        }
+        const quien = segValor('pa_quien');
+        const datos = { nombre, tipo: segValor('pa_tipo'), monto: c2(parseFloat(v('monto')) || 0), cada: v('cada'), dia: v('dia'), quien, persona: quien === 'yo' ? '' : v('persona') };
+        if (id) Object.assign(pasivoDe(id), datos);
+        else pasivos().push({ id: id = pasNuevoId(), ...datos, creado: todayLocalISO() });
+        const nuevo = !document.querySelector('.pas-pie');
+        saveSettings();
+        if (ctx && nuevo) return elegirPasivo(ctx, id);
+        if (ctx) verPasivo(ctx);
+        openPasivos(ctx);
+    }
+    function bajaPasivo(id, ctx) {
+        const p = pasivoDe(id);
+        if (p.baja) delete p.baja;
+        else {
+            if (!confirm(`¿Ya no pagas "${p.nombre}"?\n\nDejará de aparecer al registrar y de esperarse cada mes. Su historial se conserva y puedes reactivarlo.`)) return;
+            p.baja = todayLocalISO();
+            Object.keys(pasSel).forEach(c => { if (pasSel[c] === id) limpiarPasivo(c); });
+        }
+        saveSettings();
+        openPasivos(ctx);
+    }
+    async function eliminarPasivo(id, ctx, n) {
+        if (!confirm(`¿Eliminar "${pasivoDe(id).nombre}"?\n\n${n ? `Sus ${n} registros no se borran: quedan como gasto único.` : 'No tiene registros.'}`)) return;
+        Object.keys(pasSel).forEach(c => { if (pasSel[c] === id) limpiarPasivo(c); });
+        await vincularPasivo(await idsDePasivo(id), null);
+        accountSettings.personal.pasivos = pasivos().filter(p => p.id !== id);
+        saveSettings();
+        openPasivos(ctx);
+    }
+
+    /* --- Ordenar lo ya registrado: propone grupos y la persona confirma --- */
+    const PAS_SOBRAN = new Set('pago pagos pagar abono abonos de del la el los las mi por para con en a y cuota cuotas factura recibo mes enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' '));
+    const PAS_SINONIMO = { padre: 'papa', madre: 'mama' };
+    const unaLetra = (a, b) => { // se diferencian en una sola letra: "caes" y "caess"
+        if (Math.abs(a.length - b.length) > 1 || a[0] !== b[0] || Math.min(a.length, b.length) < 4) return false;
+        let i = 0; while (i < a.length && a[i] === b[i]) i++;
+        return a.slice(i + (a.length >= b.length)) === b.slice(i + (b.length >= a.length));
+    };
+    const pasPalabras = (t) => normalizeText(t).replace(/[^a-z ]/g, ' ').split(/\s+/).filter(x => x && !PAS_SOBRAN.has(x)).map(x => PAS_SINONIMO[x] || x);
+
+    // Cuánto de cada gasto pagó la persona y cuánto alguien más (un pago de tarjeta que no salió de sus cuentas)
+    function pagadoPor(all) {
+        const m = new Map(), suma = (id, quien, n) => { const x = m.get(id) || { yo: 0, otro: 0 }; x[quien] += n; m.set(id, x); };
+        all.forEach(r => {
+            if (r.amt < 0 && r.acc !== 'corriente') suma(r.id, 'yo', -r.amt);
+            if (r.acc === 'corriente' && r.amt > 0 && r.kidAmounts) Object.entries(r.kidAmounts).forEach(([k, n]) => suma(Number(k), r.originAcc ? 'yo' : 'otro', n));
+        });
+        return m;
+    }
+
+    function sugerirPasivos(all) {
+        const gastos = all.filter(r => r.amt < 0 && !r.pasivoId && [CAT_PASIVO, '🛒_dia_a_dia', '🍕_recreacion', '📦_otros'].includes(r.cat)), usos = new Map(), canon = new Map(), m = new Map(), pagos = pagadoPor(all);
+        gastos.filter(r => r.cat === CAT_PASIVO).forEach(r => pasPalabras(r.desc).forEach(x => usos.set(x, (usos.get(x) || 0) + 1)));
+        const comunes = [...usos.keys()].sort((a, b) => usos.get(b) - usos.get(a));
+        const igualar = (x) => { if (!canon.has(x)) canon.set(x, comunes.find(c => c === x || unaLetra(c, x) && usos.get(c) > (usos.get(x) || 0)) || x); return canon.get(x); };
+        const clave = (t) => [...new Set(pasPalabras(t).map(igualar))].sort().join(' ');
+        gastos.forEach(r => { const k = clave(r.desc); if (k) m.set(k, [...(m.get(k) || []), r]); });
+        return [...m].map(([k, rs]) => {
+            rs.sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+            const ps = rs.filter(r => r.cat === CAT_PASIVO), meses = new Set(ps.map(r => r.date.slice(0, 7))).size;
+            const vars = new Map();
+            rs.forEach(r => { const t = r.desc.trim(), q = normalizeText(t), x = vars.get(q) || { t, rs: [] }; x.rs.push(r); vars.set(q, x); });
+            const variantes = [...vars.values()].sort((a, b) => b.rs.length - a.rs.length), ya = pasivos().find(p => clave(p.nombre) === k);
+            const ult = rs.slice(0, 5).map(r => c2(-r.amt)), veces = (n) => ult.filter(x => x === n).length, moda = ult.reduce((a, n) => veces(n) > veces(a) ? n : a), fijo = ult.length > 1 && veces(moda) / ult.length >= 0.6;
+            const media = (l) => l.sort((a, b) => a - b)[Math.floor(l.length / 2)], medio = media(ps.map(r => -r.amt)), parejo = ps.filter(r => Math.abs(-r.amt - medio) <= medio * 0.4).length / ps.length >= 0.6;
+            const q = rs.slice(0, 8).reduce((s, r) => { const x = pagos.get(r.id); return x ? { yo: s.yo + x.yo, otro: s.otro + x.otro } : s; }, { yo: 0, otro: 0 }), parte = q.yo / (q.yo + q.otro || 1);
+            return { nombre: ya ? ya.nombre : (variantes.find(x => !/^(pago|abono)/i.test(x.t)) || variantes[0]).t, ya: ya?.id, variantes, n: rs.length, ps: ps.length, meses, desde: rs[rs.length - 1].date, hasta: rs[0].date,
+                tipo: fijo ? 'fijo' : 'variable', monto: fijo ? moda : media([...ult]), quien: !(q.yo + q.otro) || parte > 0.85 ? 'yo' : parte < 0.15 ? 'otro' : 'medias', si: !!ya || (meses >= 3 && ps.length / meses <= 1.6 && ps.length / rs.length >= 0.5 && parejo) };
+        }).filter(g => g.ya ? true : g.ps >= 2 && g.meses >= 2).sort((a, b) => b.si - a.si || b.meses - a.meses || b.n - a.n);
+    }
+
+    let pasGrupos = [];
+    async function openOrdenar(ctx = '') {
+        pasGrupos = sugerirPasivos(await gsGetLocal());
+        const quien = { yo: 'lo pagas tú', medias: 'a medias', otro: 'lo paga otra persona' };
+        document.getElementById('modalContent').innerHTML = `
+            <div class="con-head"><h3>Ordenar registros</h3></div>
+            ${pasGrupos.length ? `<p class="cfg-nota" style="margin-top:12px;">Encontré ${pasGrupos.length} gastos que se repiten. Marca los que sí son pasivos y corrige el nombre. <b>Si dos tienen el mismo nombre, se unen.</b> No cambia montos ni saldos.</p>
+            ${pasGrupos.map((g, i) => `<div class="pas-grupo">
+                <div><input type="checkbox" id="pg_${i}" ${g.si ? 'checked' : ''} onchange="verOrdenar()" aria-label="Incluir ${ahEsc(g.nombre)}"><input type="text" class="input-ctrl" id="pn_${i}" maxlength="40" value="${ahEsc(g.nombre)}" aria-label="Nombre"></div>
+                <details><summary>${g.n} registro${g.n > 1 ? 's' : ''} · ${g.tipo === 'fijo' ? '' : '≈ '}${dinero(g.monto)} · ${g.ya ? 'se suman al que ya tienes' : quien[g.quien]}</summary>
+                    ${g.variantes.map((x, j) => `<label><input type="checkbox" data-g="${i}" data-v="${j}" checked> <span>${ahEsc(x.t)} <small>×${x.rs.length} · último ${fechaCorta(x.rs[0].date)}, ${dinero(-x.rs[0].amt)}</small></span></label>`).join('')}
+                </details></div>`).join('')}` : '<p style="color:#64748b;">No encontré más gastos que se repitan.</p>'}
+            <div class="con-actions pas-fijo"><button class="con-cancel" onclick="openPasivos('${ctx}')">Cancelar</button><button class="btn-save" id="pasCrear" onclick="crearPasivos('${ctx}')"></button></div>`;
+        verOrdenar();
+        document.getElementById('modalContent').scrollTop = 0;
+        document.getElementById('modalGeneric').classList.add('show');
+    }
+    function verOrdenar() {
+        const n = pasGrupos.filter((_, i) => document.getElementById(`pg_${i}`).checked).length, b = document.getElementById('pasCrear');
+        b.textContent = n ? `Guardar ${n}` : 'Guardar'; b.disabled = !n;
+    }
+    async function crearPasivos(ctx) {
+        const plan = new Map(); // pasivo -> registros
+        for (const [i, g] of pasGrupos.entries()) {
+            if (!document.getElementById(`pg_${i}`).checked) continue;
+            const nombre = document.getElementById(`pn_${i}`).value.trim();
+            if (!nombre) return alert('Hay un pasivo marcado sin nombre.');
+            const ids = [...document.querySelectorAll(`[data-g="${i}"]:checked`)].flatMap(x => g.variantes[x.dataset.v].rs.map(r => r.id));
+            if (!ids.length) continue;
+            let p = [...plan.keys(), ...pasivos()].find(x => pasIgual(x.nombre, nombre));
+            if (!p) p = { id: pasNuevoId() + i.toString(36), nombre, tipo: g.tipo, monto: g.monto, cada: '1', dia: '', quien: g.quien, persona: '', creado: g.desde };
+            plan.set(p, [...(plan.get(p) || []), ...ids]);
+        }
+        if (!plan.size || dobleToque()) return;
+        for (const [p, ids] of plan) await vincularPasivo(ids, p.id);
+        plan.forEach((_, p) => { if (!pasivoDe(p.id)) pasivos().push(p); });
+        saveSettings();
+        render();
+        openPasivos(ctx);
+    }
+
     /* ================= CUENTA DE AHORRO ================= */
     const CAT_A_AHORRO = '💰_ahorro', CAT_RETIRO = '↩️_retiro_ahorro';
     // Los traslados entre cuentas propias no son ingreso ni gasto.
@@ -3654,10 +3924,17 @@
             setAutopago(false);
             if (conSel.ahorro.lineas) ['f_amtAh', 'ah_desc'].forEach(id => { document.getElementById(id).value = ''; });
             limpiarSeleccion('ahorro');
+            limpiarPasivo('ahorro');
+            document.getElementById('ah_cat').selectedIndex = 0;
+            pintarLista('ah_cat');
         }
         ahTipoPrevio = v;
         ahTipoChange();
         if (v === 'pago') openConciliacion('pago', 'ahorro');
+    }
+
+    function ahElegirCat(v) {
+        if (v === CAT_PASIVO) openPasivos('ahorro'); else limpiarPasivo('ahorro');
     }
 
     function ahVerSeleccion() {
@@ -3699,7 +3976,8 @@
         if (tipo === 'entrada') st.add({ ...base, cat: '📥_ingreso', amt: am });
         else if (tipo === 'gasto') {
             const enlace = ahAutopago ? { autopagoId: `a${ts}` } : {};
-            st.add({ ...base, ...enlace, cat: document.getElementById('ah_cat').value, amt: -am });
+            const cat = document.getElementById('ah_cat').value, pasivoId = cat === CAT_PASIVO && pasivoDe(pasSel.ahorro)?.id;
+            st.add({ ...base, ...enlace, cat, amt: -am, ...(pasivoId ? { pasivoId } : {}) });
             // Autopago: el gasto sale de Ahorro y queda en Personal como préstamo por reponer
             if (ahAutopago) st.add({ ...base, ...enlace, cat: '🫴_debo', amt: 0, debtAmt: am, acc: 'personal', status: 'pending', ts: ts + 1 });
         } else if (tipo === 'retiro') {
@@ -3720,6 +3998,9 @@
             document.getElementById('ah_desc').value = '';
             document.getElementById('f_amtAh').value = '';
             limpiarSeleccion('ahorro');
+            limpiarPasivo('ahorro');
+            document.getElementById('ah_cat').selectedIndex = 0;
+            pintarLista('ah_cat');
             setAutopago(false);
             renderAhorro(); refresh();
         };
