@@ -316,6 +316,16 @@
         .lista-panel button[aria-selected=true] { background: #eff6ff; font-weight: 700; } .lista-panel button:active { background: #dbeafe; }
         .lista-panel small { display: block; color: #1d4ed8; font-size: 0.75rem; font-weight: 600; } .lista-panel b { color: var(--primary-p); }
         [data-so="android"] .lista-panel { border-radius: 8px; } [data-so="android"] .lista-panel button { border-radius: 4px; }
+        /* Selector de dos opciones */
+        .seg { display: flex; gap: 3px; padding: 4px; border-radius: 12px; background: #e2e8f0; box-sizing: border-box; }
+        .seg button { flex: 1; min-height: 40px; padding: 0 9px; border: none; border-radius: 9px; background: none; color: #475569; font-size: 0.8rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+        .seg button[aria-pressed=true] { background: white; color: #166534; box-shadow: 0 1px 4px rgba(15,23,42,0.16); }
+        .btn-cancelar { width: 100%; min-height: 50px; margin-top: 10px; border: 1px solid #cbd5e1; border-radius: 12px; background: #f8fafc; color: #475569; font-size: 1rem; font-weight: 700; cursor: pointer; }
+        .con-eliminar { border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 0.85rem; }
+        [data-so="ios"] .btn-cancelar { border-radius: 16px; font-weight: 600; } [data-so="android"] .btn-cancelar { border-radius: 100px; font-weight: 600; }
+        #cajaIngreso:empty { display: none; }
+        .cfg-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cfg-dos > div { min-width: 0; margin-bottom: 12px; } .cfg-dos .input-ctrl { padding: 12px 8px; text-overflow: ellipsis; }
+        .cfg-sub { margin: 18px 0 4px; font-size: 0.95rem; } .cfg-nota { margin: 0 0 12px; font-size: 0.8rem; color: #64748b; }
         .ah-mov { display: flex; gap: 8px; } .ah-mov-lista { flex: 1; min-width: 0; }
         .ah-auto { flex-shrink: 0; display: flex; align-items: center; gap: 7px; padding: 0 12px; border-radius: 12px; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
         .ah-auto i { width: 30px; height: 18px; border-radius: 9px; background: #cbd5e1; position: relative; transition: background 0.2s; } .ah-auto i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: white; transition: transform 0.2s; }
@@ -412,7 +422,7 @@
         <div class="form-card">
             <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="f_date" class="input-ctrl"></div>
             <div class="form-group"><label class="form-label">Descripción</label><input type="text" id="f_desc" class="input-ctrl" placeholder="Descripción"></div>
-            <div class="form-group"><label class="form-label">Categoría</label><select id="f_cat" data-titulo="Categoría" class="input-ctrl" onchange="handleCat(this.value)"></select></div>
+            <div class="form-group"><label class="form-label">Categoría</label><div class="ah-mov"><div class="ah-mov-lista"><select id="f_cat" data-titulo="Categoría" class="input-ctrl" onchange="handleCat(this.value)"></select></div><div id="cajaIngreso" class="ah-mov"></div></div></div>
             <div id="grpCuotas" class="form-group hidden"><label class="form-label">Total de cuotas</label><input type="number" id="f_cuotas" class="input-ctrl" inputmode="numeric" pattern="[0-9]*" placeholder="Ej: 3"></div>
             <div class="form-group"><label class="form-label">Monto</label><input type="text" id="f_amt" class="input-ctrl" inputmode="numeric" placeholder="0.00" autocomplete="off" oninput="formatMoneyInput(this); verProrrateo()"><div id="prorrateo" class="prorrateo hidden" aria-live="polite"></div></div>
             <button class="btn-save" id="saveBtn" onclick="doSave()">Guardar Registro</button>
@@ -678,7 +688,8 @@
         limpiarSeleccion('inicio');
     }
 
-    const incomeRules = ['quincena', 'ahorro', '💳_pago', '🤑_pago_prestamo'];
+    const CAT_INGRESO = '💵_ingreso', TIPOS_INGRESO = [['trabajo', 'Trabajo'], ['extra', 'Extra']];
+    const incomeRules = ['ingreso', 'ahorro', '💳_pago', '🤑_pago_prestamo'];
 
     // --- Cuentas: Personal, Ahorro y todas las tarjetas que la persona quiera ---
     const PALETA = [ // color, tono oscuro, texto encima, fondo suave, texto sobre suave
@@ -899,22 +910,54 @@
 
     function openSettings() {
         if (curAcc !== 'personal') return openTarjeta(curSub, 'cuenta');
+        const c = cicloPago(), ops = (lista, v) => lista.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('');
+        const dias = [['31', 'Último día'], ...Array.from({ length: 30 }, (_, i) => [`${i + 1}`, `Día ${i + 1}`])];
+        const ultimos = [1, 2, 3, 4, 5, 6, 0].map(d => [`u${d}`, `Último ${DIAS_SEMANA[d]} del mes`]);
         document.getElementById('modalContent').innerHTML = `
             <h3>⚙️ Configuración</h3>
             <div class="form-group">
                 <label class="form-label" for="cfg_name">Nombre de tu cuenta principal</label>
                 <input type="text" id="cfg_name" class="input-ctrl" value="${ahEsc(getAccName('personal'))}" maxlength="24" placeholder="Ej: Personal, Efectivo...">
             </div>
-            <button onclick="applySettings()" class="btn-save">Guardar nombre</button>
+            <h4 class="cfg-sub">Cuándo te pagan</h4>
+            <p class="cfg-nota">Disponible/día reparte tu saldo entre los días que faltan para el próximo pago.</p>
+            <div onchange="verCiclo()">
+                <div class="form-group">${segHTML('cfg_frec', 'Cada cuánto te pagan', [['quincenal', 'Cada quincena'], ['mensual', 'Una vez al mes']], c.frec)}</div>
+                <div id="cfg_q" class="cfg-dos">
+                    <div><label class="form-label" for="cfg_dia1">Primer pago</label><select id="cfg_dia1" class="input-ctrl">${ops(dias, c.dia1)}</select></div>
+                    <div><label class="form-label" for="cfg_dia2">Segundo pago</label><select id="cfg_dia2" class="input-ctrl">${ops(dias, c.dia2)}</select></div>
+                </div>
+                <div id="cfg_m" class="form-group"><label class="form-label" for="cfg_dia">Día de pago</label><select id="cfg_dia" class="input-ctrl">${ops([['31', 'Último día del mes'], ...ultimos, ...dias.slice(1)], c.dia)}</select></div>
+                <div id="cfg_ajuste" class="cfg-dos">
+                    <div><label class="form-label" for="cfg_antes">Te depositan</label><select id="cfg_antes" class="input-ctrl">${ops([['0', 'El mismo día'], ['1', 'Un día antes'], ['2', 'Dos días antes'], ['3', 'Tres días antes']], c.antes)}</select></div>
+                    <div><label class="form-label" for="cfg_finde">En fin de semana</label><select id="cfg_finde" class="input-ctrl">${ops([['viernes', 'El viernes'], ['lunes', 'El lunes'], ['igual', 'No cambia']], c.finde)}</select></div>
+                </div>
+                <div id="cfg_ver" class="prorrateo" aria-live="polite"></div>
+            </div>
             <button class="tj-agregar" style="margin-top:14px;" onclick="openSetup()">💳 Mis tarjetas (${tarjetasActivas().length})</button>
-            <button onclick="closeModal()" style="width:100%;border:none;margin-top:6px;padding:12px;color:gray;background:none;cursor:pointer;">Cancelar</button>`;
+            <div class="con-actions"><button class="con-cancel" onclick="closeModal()">Cancelar</button><button class="btn-save" onclick="applySettings()">Guardar</button></div>`;
+        verCiclo();
         document.getElementById('modalGeneric').classList.add('show');
     }
 
+    function leerCiclo() {
+        const v = (id) => document.getElementById(`cfg_${id}`).value;
+        return { frec: segValor('cfg_frec'), dia1: v('dia1'), dia2: v('dia2'), dia: v('dia'), antes: v('antes'), finde: v('finde') };
+    }
+    function verCiclo() {
+        const c = leerCiclo(), q = c.frec === 'quincenal', ver = (id, si) => document.getElementById(id).classList.toggle('hidden', !si);
+        ver('cfg_q', q); ver('cfg_m', !q); ver('cfg_ajuste', q || c.dia[0] !== 'u');
+        const p = proximosPagos(3, c), d = p[0].dias;
+        document.getElementById('cfg_ver').innerHTML = `Próximos pagos: <b>${p.map(x => `${DIAS_SEMANA[x.fecha.getDay()].slice(0, 3)} ${x.fecha.getDate()} ${x.fecha.toLocaleDateString('es-SV', { month: 'short' }).replace('.', '')}`).join(' · ')}</b>.<br>Hoy tu saldo se reparte entre <b>${d} día${d > 1 ? 's' : ''}</b>.`;
+    }
+
     function applySettings() {
+        const ciclo = leerCiclo();
+        if (ciclo.frec === 'quincenal' && ciclo.dia1 === ciclo.dia2) return alert('Elige dos días de pago distintos.');
         const name = document.getElementById('cfg_name').value.trim() || CUENTAS_BASE.personal.name;
         if (Object.keys(accountSettings).some(k => k !== 'personal' && getAccName(k).toLowerCase() === name.toLowerCase())) return alert(`Ya hay otra cuenta llamada "${name}".`);
         accountSettings.personal.name = name;
+        accountSettings.personal.pago = ciclo;
         aplicarTarjetas();
         closeModal();
     }
@@ -932,16 +975,29 @@
         clearConciliacion(); // la lista vuelve a su primera categoría
         const s = document.getElementById('f_cat'); s.innerHTML = '';
         const c = curAcc === 'personal' ? 
-            [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'💰_ahorro',t:'💰 Pasar a Ahorro'},{v:'💵_quincena',t:'💵 Quincena'},{v:'🏦_prestamo',t:'🏦 Préstamo (me deben)'},{v:'🫴_debo',t:'🫴 Debo (yo debo)'},{v:'🤑_pago_prestamo',t:'🤑 Pago Préstamo'},...(tarjetasActivas().length ? [{v:'💳_pago_tarjeta',t:'💳 Pago Tarjeta'}] : [])] :
+            [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'💰_ahorro',t:'💰 Pasar a Ahorro'},{v:CAT_INGRESO,t:'💵 Ingreso'},{v:'🏦_prestamo',t:'🏦 Préstamo (me deben)'},{v:'🫴_debo',t:'🫴 Debo (yo debo)'},{v:'🤑_pago_prestamo',t:'🤑 Pago Préstamo'},...(tarjetasActivas().length ? [{v:'💳_pago_tarjeta',t:'💳 Pago Tarjeta'}] : [])] :
             [{v:'🛒_dia_a_dia',t:'🛒 Día a Día'},{v:'📉_pasivo',t:'📉 Pasivo'},{v:'🍕_recreacion',t:'🍕 Recreación'},{v:'📅_cuotas',t:'📅 Cuotas'},{v:'💳_pago',t:'💳 Pago'}];
         c.forEach(x => { let o = document.createElement('option'); o.value = x.v; o.innerText = x.t; s.appendChild(o); });
         catPrevia = s.value;
+        document.getElementById('cajaIngreso').innerHTML = '';
         document.getElementById('grpCuotas').classList.add('hidden');
     }
 
+    // Selector de opciones a la vista (en vez de una lista). Avisa con "change" cuando se toca.
+    const segHTML = (id, nombre, opciones, valor) => `<div id="${id}" class="seg" role="group" aria-label="${nombre}">${opciones.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v === valor}" onclick="segElegir(this)">${t}</button>`).join('')}</div>`;
+    const segValor = (id) => document.querySelector(`#${id} [aria-pressed=true]`)?.dataset.v;
+    function segElegir(b) {
+        [...b.parentElement.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+        b.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const catTexto = (r) => r.cat.replace(/_/g, ' ') + (r.cat === CAT_INGRESO ? (r.ingreso === 'extra' ? ' extra' : ' trabajo') : '');
+
     // Tocar otra vez la misma categoría vuelve a abrir la ventana con lo que ya estaba marcado
     function handleCat(v) {
-        if (v !== catPrevia) clearConciliacion();
+        if (v !== catPrevia) {
+            clearConciliacion();
+            document.getElementById('cajaIngreso').innerHTML = v === CAT_INGRESO ? segHTML('f_ingreso', 'Tipo de ingreso', TIPOS_INGRESO, 'trabajo') : '';
+        }
         catPrevia = v;
         document.getElementById('grpCuotas').classList.toggle('hidden', v !== '📅_cuotas');
         if (v.includes('pago') || v.includes('tarjeta')) openConciliacion(v);
@@ -1274,6 +1330,7 @@
         if (grupos.length > 1) { entry.amt = -partes[0].monto; entry.subAcc = partes[0].sub; }
         if (ca === '📅_cuotas') { entry.total_cuotas = parseInt(document.getElementById('f_cuotas').value) || 1; entry.cuotas_pagadas = 0; }
         if (ca === '🫴_debo') { entry.debtAmt = am; }
+        if (ca === CAT_INGRESO) entry.ingreso = segValor('f_ingreso') || 'trabajo';
 
         if (pagaTarjeta) partes.forEach((p, i) => {
             const comun = { date:d, subAcc: p.sub, status:'paid', kids: p.ids, kidAmounts: p.montos };
@@ -1298,19 +1355,46 @@
         document.getElementById(id).innerHTML = datos.map(([t, v, clase = '']) => `<div><span>${t}</span><b class="${clase}">${v}</b></div>`).join('');
     }
 
+    /* --- Ciclo de pago: cada cuánto entra dinero, para repartir el saldo entre los días que faltan --- */
+    const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    // dia1/dia2/dia: 31 = último día del mes. "u3" = último miércoles. antes: días que se adelanta el depósito.
+    const PAGO_BASE = { frec: 'quincenal', dia1: '15', dia2: '31', dia: '31', antes: '1', finde: 'viernes' };
+    const cicloPago = () => ({ ...PAGO_BASE, ...(accountSettings.personal.pago || {}) });
+    function pagosDelMes(anio, mes, c) {
+        const ultimo = new Date(anio, mes + 1, 0).getDate();
+        if (c.frec === 'mensual' && c.dia[0] === 'u') {
+            const f = new Date(anio, mes, ultimo, 12);
+            f.setDate(ultimo - (f.getDay() - Number(c.dia.slice(1)) + 7) % 7);
+            return [f];
+        }
+        return (c.frec === 'mensual' ? [c.dia] : [c.dia1, c.dia2]).map(d => {
+            const f = new Date(anio, mes, Math.min(Number(d), ultimo) - Number(c.antes), 12), s = f.getDay();
+            if (s === 0 || s === 6) f.setDate(f.getDate() + (c.finde === 'viernes' ? (s ? -1 : -2) : c.finde === 'lunes' ? (s ? 2 : 1) : 0));
+            return f;
+        });
+    }
+    // Siempre después de hoy: el día de pago ya cuenta para el ciclo siguiente, así nunca se divide entre cero
+    function proximosPagos(n, c = cicloPago(), hoy = new Date()) {
+        const base = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 12), fechas = new Map();
+        for (let i = -1; i <= n + 1; i++) pagosDelMes(base.getFullYear(), base.getMonth() + i, c).forEach(f => { if (f > base) fechas.set(dateToISO(f), f); });
+        return [...fechas.values()].sort((a, b) => a - b).slice(0, n).map(f => ({ fecha: f, dias: Math.round((f - base) / 864e5) }));
+    }
+    const diasParaPago = () => proximosPagos(1)[0].dias;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && db) refresh(); }); // al volver otro día, el cálculo se actualiza
+
     function refresh() {
         db.transaction("trans","readonly").objectStore("trans").getAll().onsuccess = (e) => {
             let sP = 0, sC = 0;
-            const hoy = new Date(), hace7Dias = new Date();
-            hace7Dias.setDate(hoy.getDate() - 7);
-            let gastos7Dias = 0;
+            const hoy = todayLocalISO(), desde = daysAgoISO(6); // hoy y los 6 días anteriores
+            let gastos7Dias = 0, debo = 0;
 
             e.target.result.forEach(r => { 
                 if(r.acc==='personal') sP += r.amt; 
                 else if(r.acc==='corriente' && getAccountKey(r) === curSub) sC += r.amt; 
 
-                const fechaReg = new Date(r.date);
-                if(r.acc === 'personal' && r.amt < 0 && !esTraslado(r) && fechaReg >= hace7Dias) gastos7Dias += Math.abs(r.amt);
+                if (r.acc === 'personal' && r.amt < 0 && !esTraslado(r) && r.date >= desde && r.date <= hoy) gastos7Dias += Math.abs(r.amt);
+                // Lo que se repone a Ahorro no entra aquí: ya se ve en esa cuenta
+                if (r.cat === '🫴_debo' && r.status === 'pending' && !r.autopagoId) debo += saldoDe(r);
             });
 
             const promedioGasto = gastos7Dias / 7;
@@ -1318,10 +1402,8 @@
             document.getElementById('balDisplay').innerText = `${saldo < 0 ? '-' : ''}$${Math.abs(saldo).toFixed(2)}`;
             
             if(curAcc==='personal') {
-                const diaActual = hoy.getDate(), dMax = new Date(hoy.getFullYear(), hoy.getMonth()+1, 0).getDate();
-                const diasRestantes = diaActual < 14 ? (14 - diaActual + 1) : (dMax - diaActual);
-                const disponibleDiario = sP > 0 ? sP / diasRestantes : 0;
-                pintarBarra('panelC', [['Disponible/día', dinero(disponibleDiario)], ['Promedio (7Day)', dinero(promedioGasto), promedioGasto > disponibleDiario ? 'mal' : 'bien']]);
+                const disponibleDiario = sP > 0 ? sP / diasParaPago() : 0;
+                pintarBarra('panelC', [['Disponible/día', dinero(disponibleDiario)], ['Promedio (7Day)', dinero(promedioGasto), promedioGasto > disponibleDiario ? 'mal' : 'bien'], ['Lo que debo', dinero(debo)]]);
             } else {
                 const cfg = accountSettings[curSub] || TARJETA_BASE, libre = c2(getAccLimit(curSub) + sC);
                 pintarBarra('panelC', [['Disponible', dinero(libre), libre < 0 ? 'mal' : ''], ['Corte', `Día ${cfg.cutDay}`], ['Pago', `Día ${cfg.payDay}`], ['Límite', dinero(getAccLimit(curSub))]]);
@@ -1359,7 +1441,7 @@
 
         const accKey = getAccountKey(r);
         const accText = `${getAccName(accKey)} ${accKey === 'personal' || accKey === 'ahorro' ? accKey : 'corriente tarjeta'}`;
-        const haystack = normalizeText(`${r.desc} ${r.cat.replace(/_/g, ' ')} ${accText} ${r.date}`);
+        const haystack = normalizeText(`${r.desc} ${catTexto(r)} ${accText} ${r.date}`);
         if (haystack.includes(normQ)) return true;
 
         const cleanNum = q.replace(/[$,\s+-]/g, '');
@@ -1677,7 +1759,7 @@
                 d.innerHTML = `
                     <div class="reg-info">
                         <small>${r.date} ${accTag}${st}</small>
-                        <b>${r.cat.replace(/_/g,' ')}</b>
+                        <b>${catTexto(r)}</b>
                         <span>${r.desc}</span>${extra}${liqLine}
                         ${venc ? `<br><span class="vence-pill ${venc.days<5?'vence-danger':'vence-ok'}">Prox: ${venc.label} (${venc.days}d)</span>` : ''}
                     </div>
@@ -1889,7 +1971,7 @@
                         <div class="nest-card-top">
                             <div style="min-width:0; flex:1;">
                                 <div class="nest-card-title">${r.desc}</div>
-                                <div class="nest-card-meta">${r.date} · ${r.cat.replace(/_/g, ' ')} ${badge}</div>
+                                <div class="nest-card-meta">${r.date} · ${catTexto(r)} ${badge}</div>
                             </div>
                             <div style="text-align:right; flex-shrink:0;">
                                 <div class="nest-card-amt" style="color:${displayAmt>0?'var(--success)':'var(--danger)'}">${displayAmt>0?'+':''}$${Math.abs(displayAmt).toFixed(2)}</div>
@@ -2097,6 +2179,9 @@
         const original = JSON.stringify(r), x = JSON.parse(original);
         const fechaDe = (ts) => dateToISO(new Date(ts));
         if (!x.date && x.ts) x.date = fechaDe(x.ts);
+        // "Quincena" ahora es "Ingreso", por trabajo o extra
+        if (x.cat === '💵_quincena') x.cat = CAT_INGRESO;
+        if (x.cat === CAT_INGRESO && !x.ingreso) x.ingreso = 'trabajo';
         if (x.lastPaymentDate === '' && x.lastPaymentTs) x.lastPaymentDate = fechaDe(x.lastPaymentTs);
         if (x.paidDate === '' && x.paidTs) x.paidDate = fechaDe(x.paidTs);
         (x.historialPagos || []).forEach(h => { if (!h.date && h.ts) h.date = fechaDe(h.ts); });
@@ -2111,11 +2196,14 @@
     }
 
     async function repararGuardados() {
-        const cambios = (await gsGetLocal()).map(r => [r, repararRegistro(r)]).filter(([a, b]) => a !== b).map(([, b]) => b);
+        const antes = await gsGetLocal(), despues = antes.map(repararRegistro), cambios = despues.filter((r, i) => r !== antes[i]);
         if (!cambios.length) return;
         const tx = db.transaction('trans', 'readwrite');
         cambios.forEach(r => tx.objectStore('trans').put(r));
         await new Promise(ok => { tx.oncomplete = tx.onabort = ok; });
+        // Estas correcciones no cuentan como cambios sin subir
+        const st = gsLoadState();
+        if (st.hash && st.hash === gsHash(antes, ajustesSync())) gsSaveState({ ...st, hash: gsHash(await gsGetLocal(), ajustesSync()) });
     }
 
     // Campo de abono: al tocarlo queda vacío para escribir desde los centavos; si no se escribe nada, vuelve el monto anterior.
@@ -2131,7 +2219,7 @@
         const modal = document.getElementById('modalGeneric');
         const content = document.getElementById('modalContent');
         const dispAmt = r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt);
-        let html = `<h3>Detalles</h3><p><b>Cuenta:</b> ${getAccName(getAccountKey(r))}</p><p><b>Fecha:</b> ${r.date}</p><p><b>Descripción:</b> ${r.desc}</p><p><b>Monto:</b> $${dispAmt.toFixed(2)}${r.cat === '🫴_debo' ? ' <small style="color:#991b1b;">(deuda — no afecta saldo)</small>' : ''}</p>`;
+        let html = `<h3>Detalles</h3><p><b>Cuenta:</b> ${getAccName(getAccountKey(r))}</p><p><b>Fecha:</b> ${r.date}</p>${r.cat === CAT_INGRESO ? `<p><b>Tipo:</b> ${repCat(r)}</p>` : ''}<p><b>Descripción:</b> ${ahEsc(r.desc)}</p><p><b>Monto:</b> $${dispAmt.toFixed(2)}${r.cat === '🫴_debo' ? ' <small style="color:#991b1b;">(deuda — no afecta saldo)</small>' : ''}</p>`;
         if (r.originAcc) {
             html += `<p style="font-size:0.8rem;color:#1d4ed8;"><b>💱 Pago realizado desde:</b> Cuenta ${r.originAcc === 'corriente' ? 'Corriente' : getAccName(r.originAcc)}</p>`;
         }
@@ -2192,11 +2280,11 @@
             const dispAmt = r.cat === '🫴_debo' ? (r.debtAmt||0) : Math.abs(r.amt);
             const content = document.getElementById('modalContent');
             content.innerHTML = `<h3>Editar</h3>
-                <div class="form-group"><label>Descripción</label><input type="text" id="ed_desc" class="input-ctrl" value="${r.desc}"></div>
-                <div class="form-group"><label>Monto</label><input type="number" id="ed_amt" class="input-ctrl" inputmode="decimal" value="${dispAmt}"></div>
-                <button onclick="saveEdit(${r.id})" class="btn-save">Guardar</button>
-                <button onclick="deleteReg(${r.id})" style="width:100%; color:red; margin-top:10px; background:none; border:none; cursor:pointer;">🗑️ Eliminar</button>
-                <button onclick="closeModal()" style="width:100%; margin-top:10px; border:none; background:none; cursor:pointer;">Cancelar</button>`;
+                <div class="form-group"><label class="form-label" for="ed_desc">Descripción</label><input type="text" id="ed_desc" class="input-ctrl" value="${ahEsc(r.desc)}"></div>
+                ${r.cat === CAT_INGRESO ? `<div class="form-group"><span class="form-label">Tipo de ingreso</span>${segHTML('ed_ingreso', 'Tipo de ingreso', TIPOS_INGRESO, r.ingreso)}</div>` : ''}
+                <div class="form-group"><label class="form-label" for="ed_amt">Monto</label><input type="number" id="ed_amt" class="input-ctrl" inputmode="decimal" value="${dispAmt}"></div>
+                <div class="con-actions"><button class="con-eliminar" onclick="deleteReg(${r.id})">Eliminar</button><button class="btn-save" onclick="saveEdit(${r.id})">Guardar</button></div>
+                <button class="btn-cancelar" onclick="closeModal()">Cancelar</button>`;
             document.getElementById('modalGeneric').classList.add('show');
         };
     }
@@ -2206,6 +2294,7 @@
         st.get(id).onsuccess = (e) => {
             const r = e.target.result;
             r.desc = document.getElementById('ed_desc').value;
+            if (r.cat === CAT_INGRESO) r.ingreso = segValor('ed_ingreso') || r.ingreso;
             const nAmt = parseFloat(document.getElementById('ed_amt').value);
             if (isNaN(nAmt)) return alert('Monto inválido');
             if (r.transferId) {
@@ -2372,7 +2461,7 @@
     const repSuma = (rs, fn = (r) => r.amt) => rs.reduce((s, r) => s + fn(r), 0);
     const repCuenta = (r) => getAccName(getAccountKey(r));
     const REP_TILDES = { 'reposicion': 'Reposición a ahorro', 'dia a dia': 'Día a día', 'recreacion': 'Recreación', 'prestamo': 'Préstamo', 'pago prestamo': 'Pago de préstamo', 'pago tarjeta': 'Pago de tarjeta', 'retiro ahorro': 'Retiro de ahorro' };
-    const repCat = (r) => { const l = splitCatEmoji(r.cat).label; return REP_TILDES[l] || l.charAt(0).toUpperCase() + l.slice(1).toLowerCase(); };
+    const repCat = (r) => { if (r.cat === CAT_INGRESO) return r.ingreso === 'extra' ? 'Ingreso extra' : 'Ingreso por trabajo'; const l = splitCatEmoji(r.cat).label; return REP_TILDES[l] || l.charAt(0).toUpperCase() + l.slice(1).toLowerCase(); };
     const repCuentas = () => ['personal', 'ahorro', ...tarjetas()];
 
     // Movimientos entre cuentas propias (pasar a ahorro, pagar tarjeta): salen de una y entran en otra.
@@ -2500,7 +2589,7 @@
         const porCategoria = (titulo, rs, total, col) => {
             if (!rs.length) return;
             const m = new Map();
-            rs.forEach(r => { const c = m.get(r.cat) || { r, n: 0, t: 0 }; c.n++; c.t += Math.abs(r.amt); m.set(r.cat, c); });
+            rs.forEach(r => { const k = repCat(r), c = m.get(k) || { r, n: 0, t: 0 }; c.n++; c.t += Math.abs(r.amt); m.set(k, c); });
             const filas = [...m.values()].sort((a, b) => b.t - a.t);
             seccion(titulo);
             tabla({
