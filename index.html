@@ -516,6 +516,8 @@
                     <option value="recientes">🕒 Último agregado</option>
                     <option value="liquidado">✅ Último liquidado</option>
                     <option value="pendiente">⏳ Falta de pagar</option>
+                    <option value="cargos">🔴 Solo cargos</option>
+                    <option value="abonos">🟢 Solo abonos</option>
                 </select>
             </div>
 
@@ -1725,6 +1727,10 @@
         return { pendiente: true, dias: 999999 };
     }
 
+    // "Solo cargos" y "Solo abonos" de Ordenar por: cargo es lo que se ve en rojo (sale o se debe) y abono lo verde (entra)
+    const regTipo = () => { const v = document.getElementById('sortMode')?.value; return v === 'cargos' || v === 'abonos' ? v : ''; };
+    const esDelTipo = (r, tipo = regTipo()) => !tipo || (tipo === 'abonos') === (r.cat !== '🫴_debo' && r.amt > 0);
+
     function filterByRegAcc(records) {
         if (regAccFilter === 'all') return records;
         return records.filter(r => getAccountKey(r) === regAccFilter);
@@ -1752,12 +1758,13 @@
             if (searchQ) {
                 all = all.filter(r => matchesSearch(r, searchQ));
             }
+            all = all.filter(r => esDelTipo(r));
 
             const sumBar = document.getElementById('regSummaryBar');
             if (sumBar) {
                 const totalNeto = all.reduce((s, r) => s + r.amt, 0);
                 sumBar.innerHTML = `<span>Mostrando <b>${all.length}</b> de ${baseByAcc.length} registros</span>
-                    <span>Neto visible: <b style="color:${totalNeto>=0?'var(--success)':'var(--danger)'}">${totalNeto>=0?'+':''}$${totalNeto.toFixed(2)}</b></span>`;
+                    <span>Neto visible: <b style="color:${totalNeto>=0?'var(--success)':'var(--danger)'}">${totalNeto>=0?'+':''}${dinero(totalNeto)}</b></span>`;
             }
 
             const ordenRecientes = (a,b) => (b.date !== a.date) ? b.date.localeCompare(a.date) : b.ts - a.ts;
@@ -1820,7 +1827,7 @@
                     </div>
                     <div style="text-align:right; margin-right:30px">
                         <div style="font-weight:bold; color:${displayAmt>0?'var(--success)':'var(--danger)'}">${displayAmt>0?'+':''}$${Math.abs(displayAmt).toFixed(2)}</div>
-                        <div style="font-size:0.7rem; color:gray">${isDebo ? 'No afecta saldo' : saldoLabel+': $'+(saldoPorId.get(r.id)||0).toFixed(2)}</div>
+                        <div style="font-size:0.7rem; color:gray">${isDebo ? 'No afecta saldo' : saldoLabel+': '+dinero(saldoPorId.get(r.id)||0)}</div>
                     </div>
                     <button class="edit-btn">✏️</button>`;
 
@@ -2561,10 +2568,11 @@
         const orden = (a, b) => a.date.localeCompare(b.date) || a.ts - b.ts;
 
         const base = filterByRegAcc(all).sort(orden);
-        const data = base.filter(r => (!start || r.date >= start) && (!end || r.date <= end) && (!searchQ || matchesSearch(r, searchQ)));
+        const tipo = regTipo(), enRango = base.filter(r => (!start || r.date >= start) && (!end || r.date <= end) && (!searchQ || matchesSearch(r, searchQ)));
+        const data = enRango.filter(r => esDelTipo(r, tipo)), parcial = searchQ || tipo; // con búsqueda o tipo faltan movimientos: los saldos no aplican
         if (!data.length) return alert('No hay registros con los filtros actuales.');
 
-        const internos = consolidado ? repInternos(all, data) : { ids: new Set(), pares: [] };
+        const internos = consolidado ? repInternos(all, enRango) : { ids: new Set(), pares: [] };
         const reales = data.filter(r => Math.abs(r.amt) > 0.004 && !internos.ids.has(r.id));
         const entradas = reales.filter(r => r.amt > 0), salidas = reales.filter(r => r.amt < 0);
         const totIn = repSuma(entradas), totOut = -repSuma(salidas), neto = totIn - totOut;
@@ -2608,14 +2616,14 @@
             : `Todo el historial (${repFecha(data[0].date)} al ${repFecha(data[data.length - 1].date)})`;
         doc.text(`${consolidado ? 'Todas las cuentas' : 'Cuenta ' + txt(getAccName(regAccFilter))}   |   ${periodo}`, M, 20);
         doc.setFontSize(8);
-        doc.text(`Generado el ${new Date().toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' })}${searchQ ? `   |   Solo registros que coinciden con: "${txt(searchQ)}"` : ''}`, M, 26);
+        doc.text(`Generado el ${new Date().toLocaleDateString('es-SV', { day: 'numeric', month: 'long', year: 'numeric' })}${searchQ ? `   |   Solo registros que coinciden con: "${txt(searchQ)}"` : ''}${tipo ? `   |   Solo ${tipo}` : ''}`, M, 26);
         y = 40;
 
         // --- Tarjetas: saldo inicial + entradas - salidas = saldo final (con búsqueda, el saldo no aplica) ---
-        const tarjetas = searchQ
+        const tarjetas = parcial
             ? [['ENTRÓ', repDinero(totIn), VERDE], ['SALIÓ', repDinero(totOut), ROJO], ['DIFERENCIA', repDinero(neto), color(neto)]]
             : [['TENÍAS AL INICIO', repDinero(inicial), OSCURO], ['ENTRÓ', repDinero(totIn), VERDE], ['SALIÓ', repDinero(totOut), ROJO], ['TE QUEDA', repDinero(inicial + neto), color(inicial + neto)]];
-        const signos = searchQ ? ['-', '='] : ['+', '-', '='];
+        const signos = parcial ? ['-', '='] : ['+', '-', '='];
         const hueco = 7, cw = (ANCHO - hueco * (tarjetas.length - 1)) / tarjetas.length;
         tarjetas.forEach(([label, valor, col], i) => {
             const x = M + i * (cw + hueco);
@@ -2627,7 +2635,7 @@
         y += 30;
 
         // --- Por cuenta ---
-        if (consolidado && !searchQ) {
+        if (consolidado && !parcial) {
             seccion('Cómo quedó cada cuenta', 'En las tarjetas, un saldo negativo es lo que debes. "Entre cuentas" son traslados a ahorro y pagos de tarjeta.');
             const filas = repCuentas().map(k => {
                 const rs = base.filter(r => getAccountKey(r) === k), d = data.filter(r => getAccountKey(r) === k);
@@ -2666,7 +2674,7 @@
         porCategoria('En qué se fue el dinero', salidas, totOut, ROJO);
 
         // --- Presupuesto y pasivos (solo con todas las cuentas: los límites son globales) ---
-        const pre = consolidado && !searchQ && repPresupuesto(all, start, end);
+        const pre = consolidado && !parcial && repPresupuesto(all, start, end);
         if (pre) {
             const limite = (n) => R(n ? repDinero(n) : 'Sin límite', n ? {} : { textColor: GRIS });
             const queda = (l, g) => l ? RN(l - g, { fontStyle: 'bold' }) : '';
@@ -2732,7 +2740,7 @@
         tablaPend('Lo que falta reponer a tu ahorro', pend.reponer, [194,65,12], 'Total por reponer');
 
         // --- Detalle por mes ---
-        const conSaldo = !consolidado && !searchQ;
+        const conSaldo = !consolidado && !parcial;
         const extra = consolidado ? 'Cuenta' : 'Categoría';
         const meses = new Map();
         reales.forEach(r => { const k = r.date.slice(0, 7); meses.set(k, [...(meses.get(k) || []), r]); });
@@ -2770,7 +2778,7 @@
             doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...GRIS);
             doc.text('Mis Finanzas', M, 290); doc.text(`Página ${p} de ${n}`, W - M, 290, { align: 'right' });
         }
-        doc.save(`finanzas_${consolidado ? 'todas' : normalizeText(getAccName(regAccFilter)).replace(/[^a-z0-9]+/g, '_')}_${start || 'inicio'}_${end || todayLocalISO()}.pdf`);
+        doc.save(`finanzas_${consolidado ? 'todas' : normalizeText(getAccName(regAccFilter)).replace(/[^a-z0-9]+/g, '_')}_${start || 'inicio'}_${end || todayLocalISO()}${tipo ? `_${tipo}` : ''}.pdf`);
     }
 
     /* ================= EXPORTAR EXCEL (con filtros) ================= */
@@ -2792,10 +2800,11 @@
             const all = (await gsGetLocal()).sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts);
             // Los mismos filtros que se ven en Registros: cuenta, fechas y búsqueda
             const desde = filterStartDate, hasta = filterEndDate, busca = document.getElementById('regSearch').value.trim();
-            const deCuenta = filterByRegAcc(all), datos = deCuenta.filter(r => (!desde || r.date >= desde) && (!hasta || r.date <= hasta) && (!busca || matchesSearch(r, busca)));
+            const deCuenta = filterByRegAcc(all), tipo = regTipo(), enRango = deCuenta.filter(r => (!desde || r.date >= desde) && (!hasta || r.date <= hasta) && (!busca || matchesSearch(r, busca)));
+            const datos = enRango.filter(r => esDelTipo(r, tipo));
             if (!datos.length) return alert('No hay registros con los filtros actuales.');
             await repCargarExcelJS();
-            const ids = regAccFilter === 'all' ? repInternos(all, datos).ids : new Set();
+            const ids = regAccFilter === 'all' ? repInternos(all, enRango).ids : new Set();
             const wb = new ExcelJS.Workbook();
             const DIN = '"$"#,##0.00;[Red]-"$"#,##0.00';
             const relleno = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
@@ -2862,12 +2871,12 @@
             vis.getCell(1).alignment = { horizontal: 'left' };
             res.getCell('A4').value = 'Filtra en la hoja Movimientos y esta fila cambia. Las tablas de abajo muestran todo lo exportado.';
             res.getCell('A4').font = { italic: true, color: { argb: 'FF64748B' } };
-            res.getCell('A5').value = `Exportado: ${regAccFilter === 'all' ? 'todas las cuentas' : getAccName(regAccFilter)}, ${desde || hasta ? `${desde ? 'del ' + repFecha(desde) : 'desde el inicio'} ${hasta ? 'al ' + repFecha(hasta) : 'a hoy'}` : 'todo el historial'}${busca ? `, solo "${busca}"` : ''}`;
+            res.getCell('A5').value = `Exportado: ${regAccFilter === 'all' ? 'todas las cuentas' : getAccName(regAccFilter)}, ${desde || hasta ? `${desde ? 'del ' + repFecha(desde) : 'desde el inicio'} ${hasta ? 'al ' + repFecha(hasta) : 'a hoy'}` : 'todo el historial'}${busca ? `, solo "${busca}"` : ''}${tipo ? `, solo ${tipo}` : ''}`;
             res.getCell('A5').font = { bold: true, color: { argb: 'FF1D4ED8' } };
             let n = 7;
             const conMov = unicos(f => repCuenta(f.r)).sort((a, b) => cuentas.indexOf(a) - cuentas.indexOf(b));
             // Con búsqueda el saldo no aplica, porque faltan movimientos
-            if (!busca) {
+            if (!busca && !tipo) {
                 res.getCell(n, 1).value = 'Saldos por cuenta'; res.getCell(n, 1).font = { bold: true, size: 13 };
                 res.getRow(n + 1).values = ['Cuenta', 'Al inicio', 'Movimiento', 'Saldo final'];
                 cabecera(res.getRow(n + 1));
@@ -2887,7 +2896,7 @@
             [24, 15, 15, 16, 15].forEach((w, i) => { res.getColumn(i + 1).width = w; if (i) res.getColumn(i + 1).numFmt = DIN; });
 
             // --- Presupuesto y Pasivos (con todas las cuentas y sin búsqueda: los límites son globales) ---
-            const pre = regAccFilter === 'all' && !busca && repPresupuesto(all, desde, hasta);
+            const pre = regAccFilter === 'all' && !busca && !tipo && repPresupuesto(all, desde, hasta);
             if (pre) {
                 const wr = wb.addWorksheet('Presupuesto', { views: [{ state: 'frozen', ySplit: 1 }] });
                 wr.addRow(['Periodo', 'Categoría', 'Límite', 'Gastaste tú', 'Te queda', 'Usado', 'De otros']);
@@ -2950,7 +2959,7 @@
             const buf = await wb.xlsx.writeBuffer();
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-            a.download = `finanzas_${regAccFilter === 'all' ? 'todas' : normalizeText(getAccName(regAccFilter)).replace(/[^a-z0-9]+/g, '_')}_${desde || 'inicio'}_${hasta || todayLocalISO()}.xlsx`;
+            a.download = `finanzas_${regAccFilter === 'all' ? 'todas' : normalizeText(getAccName(regAccFilter)).replace(/[^a-z0-9]+/g, '_')}_${desde || 'inicio'}_${hasta || todayLocalISO()}${tipo ? `_${tipo}` : ''}.xlsx`;
             a.click();
         } catch (e) {
             alert(`No se pudo crear el Excel: ${e.message}`);
